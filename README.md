@@ -31,6 +31,12 @@ Work that repeats across projects gets packaged into reusable agents, which over
 | [`templates/project/`](templates/project/) | Starter repository for each client project, with tests and CI |
 | [`templates/contracts/`](templates/contracts/) | Quote and statement of work drafts (need legal review) |
 
+## Website
+
+The site in `website/` deploys to GitHub Pages at <https://agattus.github.io/AgentPoweredDevShop/> whenever a change to it lands on `main`.
+
+One-time setup: in the repository's **Settings > Pages**, set **Source** to **GitHub Actions**, then run the **Deploy website** workflow from the **Actions** tab (or merge any change under `website/`).
+
 ## Starting a new client project
 
 Follow [`templates/project/README.md`](templates/project/README.md): copy the template into a new repository, fill in `SPEC.md` with the client, and track agent work with `AGENT_TASKS.md`.
