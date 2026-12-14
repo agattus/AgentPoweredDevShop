@@ -16,12 +16,18 @@ Work that repeats across projects gets packaged into reusable agents, which over
 | Path | Contents |
 | --- | --- |
 | [`docs/service-offer.md`](docs/service-offer.md) | What we sell and to whom |
+| [`docs/toolkit.md`](docs/toolkit.md) | Accounts, installs and per-project setup |
 | [`docs/delivery-workflow.md`](docs/delivery-workflow.md) | How a project goes from brief to handover |
-| [`docs/pricing.md`](docs/pricing.md) | Pricing models and rules |
+| [`docs/pricing.md`](docs/pricing.md) | Pricing models, starting ranges and estimating |
 | [`docs/contract-checklist.md`](docs/contract-checklist.md) | Points every client contract must cover |
+| [`docs/client-acquisition.md`](docs/client-acquisition.md) | Where to find clients, with message templates |
+| [`docs/pipeline.md`](docs/pipeline.md) | Lead tracker and first-projects goal |
+| [`docs/case-study-template.md`](docs/case-study-template.md) | Case study format for finished projects |
 | [`docs/reusable-agents.md`](docs/reusable-agents.md) | Log of repeated work and agent candidates |
-| [`templates/project/`](templates/project/) | Starter files for each new client project |
+| [`agents/`](agents/) | Reusable agent prompts |
+| [`templates/project/`](templates/project/) | Starter repository for each client project, with tests and CI |
+| [`templates/contracts/`](templates/contracts/) | Quote and statement of work drafts (need legal review) |
 
 ## Starting a new client project
 
-Copy `templates/project/` into a new repository (or a folder under `projects/`), fill in `SPEC.md` with the client, and track agent work with `AGENT_TASKS.md`.
+Follow [`templates/project/README.md`](templates/project/README.md): copy the template into a new repository, fill in `SPEC.md` with the client, and track agent work with `AGENT_TASKS.md`.
