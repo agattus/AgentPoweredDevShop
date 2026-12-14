@@ -13,3 +13,19 @@ jobs:
       - uses: DavidAnson/markdownlint-cli2-action@v20
         with:
           globs: "**/*.md"
+
+  project-template:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: templates/project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: templates/project/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
