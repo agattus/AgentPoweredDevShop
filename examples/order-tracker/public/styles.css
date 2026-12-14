@@ -64,6 +64,7 @@ h2 {
   gap: 0.3rem;
   margin-bottom: 0.85rem;
   flex: 1;
+  min-width: 0;
 }
 
 .row {
@@ -84,6 +85,7 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
+  width: 100%;
 }
 
 input:focus,
@@ -206,6 +208,12 @@ tr.urgent td:first-child {
 
 td select {
   padding: 0.3rem 0.4rem;
+  width: auto;
+  min-width: 8.5rem;
+}
+
+.filters .field {
+  flex: 1 1 200px;
 }
 
 .empty {

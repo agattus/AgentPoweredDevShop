@@ -62,6 +62,7 @@ test("highlights open orders due today or overdue", async ({ page }) => {
   await addOrder(page, { customer: "Due Today", item: "Bread", dueDate: isoDate(0) });
   await addOrder(page, { customer: "Overdue Collected", item: "Muffins", dueDate: isoDate(-1) });
   await addOrder(page, { customer: "Next Week", item: "Pie", dueDate: isoDate(7) });
+  await expect(orderRow(page, "Overdue Collected")).toHaveClass(/urgent/);
   await orderRow(page, "Overdue Collected").getByRole("combobox").selectOption("collected");
 
   await expect(orderRow(page, "Due Today")).toHaveClass(/urgent/);
