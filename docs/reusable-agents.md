@@ -8,7 +8,9 @@ Prompts for agents already packaged are in [`agents/`](../agents/).
 
 | Project | Repeated task | Time spent | Notes |
 | --- | --- | --- | --- |
-| | | | |
+| Order tracker (practice) | Writing browser tests from acceptance criteria | Not measured | Caught a real form bug before delivery; strengthens the test writer candidate |
+| Order tracker (practice) | Visual check of screenshots and recordings | Not measured | Caught a layout overflow that tests missed; automated video review gave contradictory results, so a human must confirm |
+| Order tracker (practice) | Handover notes from the repository | Not measured | Handover writer prompt fits as is |
 
 ## Agent candidates
 
