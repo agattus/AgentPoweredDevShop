@@ -95,7 +95,8 @@ async function loadOrders() {
 
 function showErrors(errors) {
   for (const field of FIELDS) {
-    const input = form.elements[field];
+    // Not form.elements[field]: form.elements.item is the collection's item() method, not the Item field.
+    const input = document.getElementById(field);
     const message = errors[field] || "";
     document.querySelector(`#${field}-error`).textContent = message;
     input.setAttribute("aria-invalid", message ? "true" : "false");
