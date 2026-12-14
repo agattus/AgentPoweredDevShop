@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order tracker</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Order tracker</h1>
+      <p class="subtitle">Sunrise Bakery custom orders</p>
+    </header>
+
+    <main class="layout">
+      <section class="card" aria-labelledby="new-order-heading">
+        <h2 id="new-order-heading">New order</h2>
+        <form id="order-form" novalidate>
+          <div class="field">
+            <label for="customer">Customer name</label>
+            <input id="customer" name="customer" autocomplete="off" required />
+            <p class="error" id="customer-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="phone">Phone (optional)</label>
+            <input id="phone" name="phone" type="tel" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="item">Item</label>
+            <input id="item" name="item" autocomplete="off" required />
+            <p class="error" id="item-error" role="alert"></p>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="quantity">Quantity</label>
+              <input id="quantity" name="quantity" type="number" min="1" step="1" value="1" required />
+              <p class="error" id="quantity-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="dueDate">Due date</label>
+              <input id="dueDate" name="dueDate" type="date" required />
+              <p class="error" id="dueDate-error" role="alert"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="notes">Notes (optional)</label>
+            <textarea id="notes" name="notes" rows="2"></textarea>
+          </div>
+          <button type="submit" class="primary">Add order</button>
+          <p class="form-message" id="form-message" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card orders" aria-labelledby="orders-heading">
+        <div class="orders-header">
+          <h2 id="orders-heading">Orders</h2>
+          <a id="export-link" class="button" href="/api/orders.csv" download>Export CSV</a>
+        </div>
+        <div class="filters">
+          <div class="field">
+            <label for="search">Search customer</label>
+            <input id="search" type="search" placeholder="Name" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="status-filter">Status</label>
+            <select id="status-filter">
+              <option value="">All statuses</option>
+            </select>
+          </div>
+        </div>
+        <p class="legend"><span class="swatch" aria-hidden="true"></span> Due today or overdue</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Due</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Item</th>
+                <th scope="col">Qty</th>
+                <th scope="col">Notes</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="orders-body"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="empty-message" hidden>No orders match.</p>
+        <p class="error" id="load-error" role="alert"></p>
+      </section>
+    </main>
+  </body>
+</html>

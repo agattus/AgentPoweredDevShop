@@ -25,6 +25,7 @@ Work that repeats across projects gets packaged into reusable agents, which over
 | [`docs/case-study-template.md`](docs/case-study-template.md) | Case study format for finished projects |
 | [`docs/reusable-agents.md`](docs/reusable-agents.md) | Log of repeated work and agent candidates |
 | [`agents/`](agents/) | Reusable agent prompts |
+| [`examples/order-tracker/`](examples/order-tracker/) | Practice project delivered end to end: spec, tasks, app, tests, handover |
 | [`templates/project/`](templates/project/) | Starter repository for each client project, with tests and CI |
 | [`templates/contracts/`](templates/contracts/) | Quote and statement of work drafts (need legal review) |
 
