@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bids · Sanatri Labs</title>
+    <meta name="description" content="Projects Sanatri Labs is ready to bid on, bids already sent, and projects won." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 22l5-12h4l5 12h-4l-1-3h-4l-1 3z' fill='white'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#bids">Skip to bids</a>
+    <header class="top">
+      <div class="wrap top-row">
+        <div>
+          <p class="brand">Sanatri Labs</p>
+          <h1>Bids</h1>
+          <p class="lede">Projects worth bidding on show up here. Read the bid, then approve the ones you want sent.</p>
+        </div>
+        <button class="btn btn-ghost" id="refresh" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <main class="wrap" id="bids">
+      <p class="banner" id="banner" hidden></p>
+      <p class="status-line" id="search-status"></p>
+
+      <section class="stats" aria-label="Summary">
+        <button class="stat" type="button" data-filter="needs">
+          <span class="stat-value" id="count-needs">–</span>
+          <span class="stat-label">Needs you</span>
+        </button>
+        <button class="stat" type="button" data-filter="sent">
+          <span class="stat-value" id="count-sent">–</span>
+          <span class="stat-label">Sent</span>
+        </button>
+        <button class="stat" type="button" data-filter="won">
+          <span class="stat-value" id="count-won">–</span>
+          <span class="stat-label">Won</span>
+        </button>
+        <button class="stat" type="button" data-filter="passed">
+          <span class="stat-value" id="count-passed">–</span>
+          <span class="stat-label">Passed</span>
+        </button>
+      </section>
+
+      <div class="filters" role="tablist" aria-label="Filter bids">
+        <button class="chip is-on" type="button" role="tab" aria-selected="true" data-filter="all">All</button>
+        <button class="chip" type="button" role="tab" aria-selected="false" data-filter="needs">Needs you</button>
+        <button class="chip" type="button" role="tab" aria-selected="false" data-filter="sent">Sent</button>
+        <button class="chip" type="button" role="tab" aria-selected="false" data-filter="won">Won</button>
+        <button class="chip" type="button" role="tab" aria-selected="false" data-filter="passed">Passed</button>
+      </div>
+
+      <div id="list" class="list" aria-live="polite"></div>
+      <p class="footnote" id="checked"></p>
+    </main>
+  </body>
+</html>
