@@ -9,4 +9,4 @@ A single page that shows what the freelance agent is doing, in plain language.
 
 The page reads public GitHub issues for this repository. It does not place bids by itself. When nothing has been found yet, it shows three example cards and says so.
 
-Open `index.html` through a local web server. Opening the file directly cannot reach GitHub.
+Open it at <https://agattus.github.io/AgentPoweredDevShop/bids/>. That address is public, like the GitHub issues it reads, and it is not linked from the homepage. Locally, open `index.html` through a web server. Opening the file directly cannot reach GitHub.

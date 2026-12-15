@@ -18,7 +18,7 @@ flowchart LR
 
 Bids are only ever placed after a person approves them.
 
-The readable view of all of this is the bid board in [`tools/bid-board`](../bid-board/). It groups projects into Needs you, Sent, Won, and Passed. Approving still means adding the `approved` label; the board's button opens the matching GitHub issue.
+The readable view of all of this is the [bid board](https://agattus.github.io/AgentPoweredDevShop/bids/). It groups projects into Needs you, Sent, Won, and Passed. Approving still means adding the `approved` label; the board's button opens the matching GitHub issue.
 
 ## One-time setup
 
