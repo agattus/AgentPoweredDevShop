@@ -1,0 +1,35 @@
+name: Freelance agent - place bid
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: freelance-bid-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  place:
+    if: github.event.label.name == 'approved' && contains(github.event.issue.labels.*.name, 'bid-candidate')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/freelance-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/freelance-agent/package-lock.json
+      - run: npm ci --omit=dev
+      - run: node src/cli.js place "$ISSUE_NUMBER"
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FREELANCER_TOKEN: ${{ secrets.FREELANCER_TOKEN }}
+          FREELANCER_API_BASE: ${{ vars.FREELANCER_API_BASE }}
