@@ -1,0 +1,100 @@
+{
+  "searchQueries": [
+    "internal tool",
+    "admin dashboard",
+    "admin panel",
+    "web app dashboard",
+    "spreadsheet to web app",
+    "playwright",
+    "test automation",
+    "automated testing",
+    "end to end testing",
+    "api testing",
+    "qa automation"
+  ],
+  "projectsPerQuery": 30,
+  "maxProjectAgeHours": 24,
+  "maxBidCount": 40,
+  "minBudgetUsd": 250,
+  "minScore": 6,
+  "maxCandidatesPerRun": 5,
+  "projectTypes": ["fixed"],
+  "languages": ["en"],
+  "services": {
+    "internal-tool": {
+      "label": "Internal tool",
+      "keywords": {
+        "internal tool": 4,
+        "admin panel": 4,
+        "admin dashboard": 4,
+        "dashboard": 2,
+        "crud": 3,
+        "spreadsheet": 2,
+        "google sheets": 2,
+        "inventory": 2,
+        "order tracking": 3,
+        "booking system": 2,
+        "web app": 2,
+        "react": 1,
+        "next.js": 1,
+        "node.js": 1,
+        "postgres": 1,
+        "workflow": 1
+      },
+      "deliveryDays": 14
+    },
+    "test-automation": {
+      "label": "Test automation",
+      "keywords": {
+        "playwright": 5,
+        "test automation": 4,
+        "automated tests": 4,
+        "automated testing": 4,
+        "end to end": 3,
+        "end-to-end": 3,
+        "e2e": 3,
+        "api testing": 3,
+        "qa automation": 4,
+        "regression": 2,
+        "cypress": 2,
+        "selenium": 1,
+        "ci pipeline": 1,
+        "github actions": 1
+      },
+      "deliveryDays": 10
+    }
+  },
+  "excludeKeywords": [
+    "crypto",
+    "blockchain",
+    "nft",
+    "casino",
+    "gambling",
+    "betting",
+    "adult",
+    "dating",
+    "bank",
+    "banking",
+    "medical",
+    "hipaa",
+    "payment gateway",
+    "scraping",
+    "scraper",
+    "bot",
+    "hack",
+    "fake",
+    "review removal",
+    "negative review",
+    "wordpress",
+    "shopify",
+    "logo",
+    "seo",
+    "data entry",
+    "full time",
+    "full-time"
+  ],
+  "portfolio": {
+    "website": "https://agattus.github.io/AgentPoweredDevShop/",
+    "exampleProject": "https://github.com/agattus/AgentPoweredDevShop/tree/main/examples/order-tracker"
+  }
+}
