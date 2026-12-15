@@ -1,0 +1,25 @@
+{
+  "name": "freelance-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "find": "node src/cli.js find",
+    "find:dry-run": "node src/cli.js find --dry-run",
+    "place": "node src/cli.js place",
+    "monitor": "node src/cli.js monitor",
+    "lint": "eslint .",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "nodemailer": "^7.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^16.0.0"
+  }
+}
