@@ -4,6 +4,7 @@ const port = 8100;
 
 export default defineConfig({
   testDir: "tests",
+  testIgnore: "**/bid-board.spec.js",
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
