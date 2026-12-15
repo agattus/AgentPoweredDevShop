@@ -25,6 +25,8 @@ Work that repeats across projects gets packaged into reusable agents, which over
 | [`docs/case-study-template.md`](docs/case-study-template.md) | Case study format for finished projects |
 | [`docs/reusable-agents.md`](docs/reusable-agents.md) | Log of repeated work and agent candidates |
 | [`agents/`](agents/) | Reusable agent prompts |
+| [`tools/freelance-agent/`](tools/freelance-agent/) | Agent that finds Freelancer.com projects, drafts bids, places approved ones and reports wins |
+| [`docs/freelancer-profile.md`](docs/freelancer-profile.md) | Freelancer profile and résumé to fill in |
 | [`website/`](website/) | The shop's one-page website; business details are in `website/site.config.js` |
 | [`tools/website-tests/`](tools/website-tests/) | Browser tests for the website |
 | [`examples/order-tracker/`](examples/order-tracker/) | Practice project delivered end to end: spec, tasks, app, tests, handover |
