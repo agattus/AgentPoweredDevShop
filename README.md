@@ -36,7 +36,7 @@ Work that repeats across projects gets packaged into reusable agents, which over
 
 ## Website
 
-The site in `website/` deploys to GitHub Pages at <https://agattus.github.io/AgentPoweredDevShop/> whenever a change to it lands on `main`.
+The site in `website/` deploys to GitHub Pages at <https://agattus.github.io/AgentPoweredDevShop/> whenever a change to it lands on `main`. The bid board is published with it, unlinked from the homepage, at <https://agattus.github.io/AgentPoweredDevShop/bids/>.
 
 One-time setup: in the repository's **Settings > Pages**, set **Source** to **GitHub Actions**, then run the **Deploy website** workflow from the **Actions** tab (or merge any change under `website/`).
 
