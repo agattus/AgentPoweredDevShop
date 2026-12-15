@@ -8,6 +8,8 @@ Replace every `<placeholder>` with your real details, and don't claim experience
 
 > Internal tools and Playwright test automation | Fixed price, tested, fast
 
+Studio name: **Sanatri Labs**.
+
 ## Summary
 
 > I build internal web tools and automated test suites for small teams.
@@ -40,12 +42,13 @@ Pick the skills Freelancer.com offers that match. The agent's search terms in `t
 
 Fill this in with your real background. A short, honest version beats a long one.
 
-> **<Your name>**, software developer
+> **<Your name>**, founder and developer at Sanatri Labs
 >
 > **Focus:** internal web tools and test automation, delivered with AI coding agents and human review.
 >
 > **Experience**
 >
+> - Founder & Developer, Sanatri Labs, 2026 to present: build internal web tools and automated test suites for small teams, using AI coding agents with full human review and testing
 > - <Role>, <Company>, <years>: <one line on what you did, with a result if you have one>
 > - <Role>, <Company>, <years>: <one line>
 >
