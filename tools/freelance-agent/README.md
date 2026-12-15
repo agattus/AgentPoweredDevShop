@@ -29,9 +29,12 @@ Bids are only ever placed after a person approves them.
 
 ### 2. API access token (you)
 
-1. In Freelancer's developer portal (developers.freelancer.com), create an app for your account.
-2. Generate an OAuth access token for your own account with the **basic** and **advanced** scopes. Placing bids needs **advanced**.
-3. Keep the token private. It acts as you on Freelancer.com.
+A personal access token is enough. You do not need to create an OAuth app.
+
+1. While logged in to your real Freelancer account, open <https://accounts.freelancer.com/settings/develop> (the Production link on the Personal Access Tokens page). Ignore the sandbox link.
+2. Under Application Dashboard, generate a token and copy the Access Token. Freelancer shows it once.
+3. Keep the token private. It acts as you on Freelancer.com. Put it only in the `FREELANCER_TOKEN` secret below, never in the repo or in chat.
+4. The token lasts 30 days, and only one token can be active. Set a reminder for day 25: generate a new one on the same page and replace the GitHub secret the same day. Generating a new token turns the old one off.
 
 ### 3. Email notifications (you)
 
