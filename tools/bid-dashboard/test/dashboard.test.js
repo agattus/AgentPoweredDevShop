@@ -297,6 +297,9 @@ test("hono entry returns live jobs and labeled examples", async () => {
   const afterFirst = calls;
   await app.request("http://localhost/api/jobs?q=web%20app");
   assert.equal(calls, afterFirst);
+  const page = await app.request("http://localhost/");
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /never submits one/);
   const missing = await app.request("http://localhost/secret");
   assert.equal(missing.status, 404);
 });

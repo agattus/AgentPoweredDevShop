@@ -17,7 +17,7 @@ Open <http://localhost:3080>. The search box defaults to `web app`. Set `PORT` t
 
 Vercel runs the Hono app exported from `src/index.js`. Files in `public/` are the page. `/api/jobs` reads the same public feeds as the local server. `npm start` in this directory still serves <http://localhost:3080>.
 
-The hosted page does not sign in, store credentials, or submit bids.
+The hosted page is <https://bid-dashboard-seven.vercel.app>. It does not sign in, store credentials, or submit bids.
 
 Arc, Wellfound, and Gun.io show their public pages as published. The search box is sent only to Freelancer and PeoplePerHour.
 

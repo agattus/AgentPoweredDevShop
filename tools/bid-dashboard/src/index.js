@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { Hono } from "hono";
-import { createApp, readJobs } from "./server.js";
+import { createApp, readJobs, readPublicFile } from "./server.js";
 
 const JSON_HEADERS = {
   "Cache-Control": "no-store",
@@ -19,6 +19,14 @@ export function createWebApp({ fetchImpl = fetch, now = () => Date.now(), cache 
         ...JSON_HEADERS,
       });
     }
+  });
+  app.get("/", async (c) => {
+    const file = await readPublicFile("/");
+    if (!file) return c.redirect("/index.html", 307);
+    return new Response(file.body, {
+      status: 200,
+      headers: { "Content-Type": file.type, ...JSON_HEADERS },
+    });
   });
   return app;
 }

@@ -1,10 +1,17 @@
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { collectJobs } from "./collect.js";
 
-const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), "../public");
+function resolvePublicDir() {
+  const besideSource = join(dirname(fileURLToPath(import.meta.url)), "../public");
+  const candidates = [besideSource, join(process.cwd(), "public")];
+  return candidates.find((dir) => existsSync(join(dir, "index.html"))) || besideSource;
+}
+
+const PUBLIC_DIR = resolvePublicDir();
 const FILES = {
   "/": "index.html",
   "/index.html": "index.html",
@@ -28,7 +35,12 @@ export function createApp({ fetchImpl = fetch, publicDir = PUBLIC_DIR, now = () 
         send(res, 200, "application/json; charset=utf-8", JSON.stringify(body));
         return;
       }
-      await sendFile(url.pathname, res, publicDir);
+      const file = await readPublicFile(url.pathname, publicDir);
+      if (!file) {
+        send(res, 404, "text/plain; charset=utf-8", "Not found");
+        return;
+      }
+      send(res, 200, file.type, file.body);
     } catch {
       send(res, 500, "text/plain; charset=utf-8", "Something went wrong.");
     }
@@ -46,15 +58,16 @@ export async function readJobs(url, { fetchImpl = fetch, now = () => Date.now(),
   return body;
 }
 
-async function sendFile(pathname, res, publicDir) {
+export async function readPublicFile(pathname, publicDir = PUBLIC_DIR) {
   const name = FILES[pathname];
-  if (!name) {
-    send(res, 404, "text/plain; charset=utf-8", "Not found");
-    return;
+  if (!name) return null;
+  try {
+    const body = await readFile(join(publicDir, name));
+    const type = TYPES[name.slice(name.lastIndexOf("."))] || "application/octet-stream";
+    return { body, type };
+  } catch {
+    return null;
   }
-  const body = await readFile(join(publicDir, name));
-  const type = TYPES[name.slice(name.lastIndexOf("."))] || "application/octet-stream";
-  send(res, 200, type, body);
 }
 
 function send(res, status, type, body) {
