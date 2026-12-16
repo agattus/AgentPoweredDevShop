@@ -5,6 +5,8 @@ export const USER_AGENT = "SanatriLabsBidDashboard/0.1 (+https://github.com/agat
 
 export const LIVE_LIMIT = 12;
 
+export const CANDIDATE_LIMIT = 200;
+
 export function searchUrl(boardId, query) {
   const q = encodeURIComponent(query || "web app");
   const slug = String(query || "web app").trim().replace(/\s+/g, "-");
@@ -20,7 +22,7 @@ export function searchUrl(boardId, query) {
     case "guru":
       return `https://www.guru.com/d/jobs/q/${encodeURIComponent(slug)}/`;
     case "contra":
-      return "https://contra.com/jobs";
+      return `https://contra.com/jobs?query=${q}`;
     case "wellfound":
       return "https://wellfound.com/jobs";
     case "gun":
@@ -28,7 +30,7 @@ export function searchUrl(boardId, query) {
     case "arc":
       return "https://arc.dev/remote-jobs";
     case "toptal":
-      return "https://www.toptal.com/freelance-jobs";
+      return `https://www.toptal.com/freelance-jobs?q=${q}`;
     default:
       return "";
   }
@@ -119,8 +121,14 @@ export function boardById(id) {
   return BOARDS.find((board) => board.id === id);
 }
 
+function skillList(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((skill) => String(skill || "").trim()).filter(Boolean);
+}
+
 export function toJob(partial) {
   const suggestion = suggestBid(partial.budget);
+  const skills = skillList(partial.skills);
   if (partial.source === "example") {
     suggestion.reason = `Example only, not a live listing. ${suggestion.reason}`;
   }
@@ -130,6 +138,7 @@ export function toJob(partial) {
     site: partial.site,
     title: partial.title,
     excerpt: partial.excerpt || "",
+    skills,
     budgetLabel: formatBudget(partial.budget),
     suggestion,
     postedAt: partial.postedAt || null,

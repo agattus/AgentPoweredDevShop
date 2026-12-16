@@ -9,6 +9,7 @@ import { parseArcHtml } from "../src/feeds/arc.js";
 import { parseWellfoundHtml } from "../src/feeds/wellfound.js";
 import { parseGunHtml } from "../src/feeds/gun.js";
 import { collectJobs } from "../src/collect.js";
+import { queryWords, rankJobs } from "../src/match.js";
 import { createApp } from "../src/server.js";
 import { USER_AGENT } from "../src/boards.js";
 
@@ -66,6 +67,7 @@ test("parses a Freelancer public API payload into listing links", () => {
           currency: { code: "USD" },
           time_submitted: 1797448277,
           preview_description: "Replace a spreadsheet.",
+          jobs: [{ id: 9, name: "JavaScript" }, { id: 10, name: "  " }, "Web Development"],
         },
         {
           id: 43,
@@ -89,6 +91,7 @@ test("parses a Freelancer public API payload into listing links", () => {
   });
   assert.equal(jobs.length, 2);
   assert.equal(jobs[0].url, "https://www.freelancer.com/projects/web-app/Build-an-orders-dashboard-42");
+  assert.deepEqual(jobs[0].skills, ["JavaScript", "Web Development"]);
   assert.equal(jobs[0].budget.period, "fixed");
   assert.equal(jobs[1].budget.currency, "GBP");
   assert.equal(jobs[1].budget.period, "hour");
@@ -180,6 +183,7 @@ test("parses Arc and Wellfound public page data and Gun.io role cards", () => {
   assert.equal(wellfound[0].url, "https://wellfound.com/jobs/1-backend-engineer");
   assert.equal(wellfound[0].budget.max, 150000);
   assert.equal(wellfound[0].excerpt, "Ligatrix · Remote");
+  assert.deepEqual(wellfound[0].skills, ["backend engineer"]);
 
   const gun = parseGunHtml(`
     <h2>Ignore this heading</h2>
@@ -193,6 +197,7 @@ test("parses Arc and Wellfound public page data and Gun.io role cards", () => {
   assert.equal(gun[0].title, "AI/ML backend engineer");
   assert.match(gun[0].excerpt, /You'll own the pipelines/);
   assert.match(gun[0].excerpt, /Python/);
+  assert.deepEqual(gun[0].skills, ["Python"]);
   assert.equal(gun[0].url, "https://gun.io/jobs/");
   assert.equal(gun[0].budget, null);
 });
@@ -212,33 +217,60 @@ function liveFetch(url, init) {
   assert.equal(init.headers.Authorization, undefined);
   assert.equal(init.headers["freelancer-oauth-v1"], undefined);
   if (href.includes("freelancer.com/api")) {
+    const parsed = new URL(href);
+    assert.equal(parsed.searchParams.get("sort_field"), null);
+    assert.ok(parsed.searchParams.get("query"));
+    assert.equal(parsed.searchParams.get("job_details"), "true");
     return responseFor({
       status: "success",
       result: {
         projects: [{
           id: 42,
-          title: "Build an orders dashboard",
+          title: "Build a web app for orders",
           seo_url: "web-app/Build-an-orders-dashboard-42",
           type: "fixed",
           budget: { minimum: 500, maximum: 1500 },
           currency: { code: "USD" },
           time_submitted: 1797448277,
           preview_description: "Replace a spreadsheet.",
+          jobs: [{ name: "JavaScript" }],
+        }, {
+          id: 99,
+          title: "Astrology chart reading",
+          seo_url: "other/Astrology-chart-reading-99",
+          type: "fixed",
+          budget: { minimum: 50, maximum: 80 },
+          currency: { code: "USD" },
+          time_submitted: 1797449000,
+          preview_description: "Nightly star notes.",
         }],
       },
     }, { json: true });
   }
   if (href.includes("peopleperhour.com")) {
-    return responseFor(`<div class="card__price"><span>$100</span></div><a class="item__url" href="https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/orders-tool-99">Orders tool</a><p class="item__desc">A tool.</p><div class="card__footer"><span>today</span></div>`);
+    assert.match(href, /keyword=/);
+    return responseFor(`
+      <div class="card__price"><span>$100</span></div>
+      <a class="item__url" href="https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/orders-tool-99">Orders web app</a>
+      <p class="item__desc">A tool.</p>
+      <div class="card__footer"><span>today</span></div>
+      <div class="card__price"><span>$40</span></div>
+      <a class="item__url" href="https://www.peopleperhour.com/freelance-jobs/design/logo-77">Logo refresh</a>
+      <p class="item__desc">A new mark.</p>
+      <div class="card__footer"><span>today</span></div>
+    `);
   }
   if (href.includes("arc.dev")) {
-    return responseFor(`<script id="__NEXT_DATA__">${JSON.stringify({ props: { pageProps: { arcJobs: [{ randomKey: "abc", title: "DevOps Engineer", urlString: "devops-engineer", jobType: "contract", minHourlyRate: 35, maxHourlyRate: 50, postedAt: 1797368261 }], externalJobs: [] } } })}</script>`);
+    return responseFor(`<script id="__NEXT_DATA__">${JSON.stringify({ props: { pageProps: { arcJobs: [{ randomKey: "abc", title: "Web app engineer", urlString: "web-app-engineer", jobType: "contract", minHourlyRate: 35, maxHourlyRate: 50, postedAt: 1797368261, categories: [{ name: "React" }] }, { randomKey: "sales", title: "Support lead", urlString: "support-lead", jobType: "fulltime", postedAt: 1797000000 }], externalJobs: [] } } })}</script>`);
   }
   if (href.includes("wellfound.com")) {
-    return responseFor(`<script id="__NEXT_DATA__">${JSON.stringify({ props: { pageProps: { apolloState: { data: { "JobListing:1": { __typename: "JobListing", id: "1", slug: "backend-engineer", title: "Backend engineer", compensation: "$100k – $150k", liveStartAt: 1797400000, remote: true } } } } } })}</script>`);
+    return responseFor(`<script id="__NEXT_DATA__">${JSON.stringify({ props: { pageProps: { apolloState: { data: { "JobListing:1": { __typename: "JobListing", id: "1", slug: "web-app-engineer", title: "Web app engineer", compensation: "$100k – $150k", liveStartAt: 1797400000, remote: true, primaryRole: { slug: "backend-engineer" } }, "JobListing:2": { __typename: "JobListing", id: "2", slug: "sales-lead", title: "Sales lead", compensation: "$80k – $90k", liveStartAt: 1797500000, remote: true } } } } } })}</script>`);
   }
   if (href.includes("gun.io")) {
-    return responseFor(`<div class="card-default"><h2>Backend engineer</h2><p>Ships APIs.</p><div><span>Python</span></div></div>`);
+    return responseFor(`
+      <div class="card-default"><h2>Web app engineer</h2><p>Ships the product.</p><div><span>React</span></div></div>
+      <div class="card-default"><h2>Copywriter</h2><p>Writes emails.</p><div><span>Marketing</span></div></div>
+    `);
   }
   throw new Error(`unexpected url ${href}`);
 }
@@ -252,13 +284,55 @@ test("collects live jobs and labeled examples without sending credentials", asyn
   const freelancer = body.jobs.find((job) => job.id === "freelancer:42");
   assert.equal(freelancer.source, "live");
   assert.equal(freelancer.suggestion.amount, 900);
+  assert.equal(freelancer.excerpt, "Replace a spreadsheet.");
+  assert.deepEqual(freelancer.skills, ["JavaScript"]);
   assert.equal(freelancer.url, "https://www.freelancer.com/projects/web-app/Build-an-orders-dashboard-42");
+  assert.equal(body.jobs.some((job) => job.id === "freelancer:99"), false);
+  assert.equal(body.jobs.some((job) => job.title === "Logo refresh"), false);
+  assert.equal(body.jobs.some((job) => job.title === "Support lead"), false);
+  assert.equal(body.jobs.some((job) => job.title === "Sales lead"), false);
+  assert.equal(body.jobs.some((job) => job.title === "Copywriter"), false);
   const upwork = body.jobs.filter((job) => job.boardId === "upwork");
   assert.ok(upwork.every((job) => job.source === "example"));
   assert.ok(upwork.every((job) => job.suggestion.reason.startsWith("Example only")));
   assert.equal(upwork[0].url, "https://www.upwork.com/nx/search/jobs/?q=web%20app&sort=recency");
-  assert.equal(body.boards.find((board) => board.id === "contra").searchUrl, "https://contra.com/jobs");
+  assert.equal(body.boards.find((board) => board.id === "contra").searchUrl, "https://contra.com/jobs?query=web%20app");
+  assert.equal(body.boards.find((board) => board.id === "toptal").searchUrl, "https://www.toptal.com/freelance-jobs?q=web%20app");
+  assert.equal(body.boards.find((board) => board.id === "fiverr").searchUrl, "https://www.fiverr.com/categories/programming-tech");
   assert.equal(body.jobs.some((job) => job.boardId === "freelancer" && job.source === "example"), false);
+});
+
+test("keeps a live job only when every search word appears, and ranks title matches first", () => {
+  assert.deepEqual(queryWords("validation for the engineer"), ["validation", "engineer"]);
+  const jobs = [
+    { id: "excerpt", title: "QA role", excerpt: "Needs a validation engineer for lab work.", skills: [] },
+    { id: "split", title: "Engineer doing validation work", excerpt: "", skills: [] },
+    { id: "phrase", title: "Validation Engineer", excerpt: "Device work.", skills: [] },
+    { id: "skills", title: "Night shift", excerpt: "On call.", skills: ["Validation", "Engineering"] },
+    { id: "miss", title: "Validation checklist", excerpt: "A form.", skills: ["Excel"] },
+    { id: "happy", title: "Happy path review", excerpt: "Notes.", skills: [] },
+    { id: "application", title: "Mobile application", excerpt: "", skills: [] },
+  ];
+  assert.deepEqual(rankJobs(jobs, "validation engineer").map((job) => job.id), ["phrase", "split", "excerpt", "skills"]);
+  assert.deepEqual(rankJobs(jobs, "app").map((job) => job.id), ["application"]);
+  assert.equal(rankJobs([{ title: "Happy path", excerpt: "Notes.", skills: [] }], "app").length, 0);
+  assert.equal(rankJobs([{ title: "Kitchen appliances", excerpt: "Camper parts.", skills: [] }], "app").length, 0);
+  assert.equal(rankJobs([{ title: "Marketing website", excerpt: "", skills: [] }], "web").length, 1);
+  assert.equal(rankJobs([{ title: "Contract engineering", excerpt: "", skills: [] }], "engineer").length, 1);
+});
+
+test("says when a live board has no match and still shows link-out examples", async () => {
+  const body = await collectJobs({ query: "validation engineer", fetchImpl: liveFetch });
+  const liveBoards = body.boards.filter((board) => board.mode === "live");
+  assert.ok(liveBoards.every((board) => board.status === "empty"));
+  assert.ok(liveBoards.every((board) => board.jobCount === 0));
+  assert.ok(liveBoards.every((board) => board.note.includes('No public listings matched "validation engineer".')));
+  assert.equal(body.jobs.some((job) => job.source === "live"), false);
+  assert.equal(body.jobs.some((job) => job.title === "Build a web app for orders"), false);
+  const upwork = body.jobs.filter((job) => job.boardId === "upwork");
+  assert.ok(upwork.every((job) => job.source === "example"));
+  assert.equal(upwork[0].postedLabel, "Example");
+  assert.equal(upwork[0].url, "https://www.upwork.com/nx/search/jobs/?q=validation%20engineer&sort=recency");
 });
 
 test("falls back to examples when a public feed fails", async () => {
@@ -305,6 +379,13 @@ test("serves the page and the jobs API", async () => {
     assert.ok(calls > afterFirst);
     const missing = await fetch(`http://127.0.0.1:${port}/secret`);
     assert.equal(missing.status, 404);
+
+    const other = await fetch(`http://127.0.0.1:${port}/api/jobs?q=validation%20engineer`);
+    const otherBody = await other.json();
+    assert.equal(otherBody.jobs.some((job) => job.source === "live"), false);
+    assert.equal(otherBody.jobs.some((job) => job.title === "Build a web app for orders"), false);
+    assert.ok(otherBody.boards.filter((board) => board.mode === "live").every((board) => board.status === "empty"));
+    assert.ok(otherBody.jobs.some((job) => job.boardId === "upwork" && job.source === "example"));
   } finally {
     server.close();
     await once(server, "close");

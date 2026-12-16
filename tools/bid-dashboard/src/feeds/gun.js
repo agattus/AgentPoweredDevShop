@@ -27,6 +27,7 @@ export function parseGunHtml(html) {
   }
   return jobs.map(({ tags, ...job }) => ({
     ...job,
+    skills: tags,
     excerpt: truncate([job.excerpt, tags.length ? tags.join(", ") : ""].filter(Boolean).join(" ")),
   }));
 }

@@ -18,6 +18,14 @@ function arcBudget(job) {
   return null;
 }
 
+function skillNames(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => {
+    if (typeof item === "string") return item.trim();
+    return String(item?.name || item?.title || item?.label || "").trim();
+  }).filter(Boolean);
+}
+
 function mapArcJob(job, kind) {
   if (!job?.title || !job?.urlString || !job?.randomKey) return null;
   const posted = postedFromUnix(job.postedAt);
@@ -26,6 +34,7 @@ function mapArcJob(job, kind) {
     id: `arc:${job.randomKey}`,
     title: String(job.title),
     excerpt: bits.join(" · "),
+    skills: skillNames(job.categories || job.skills || job.tags),
     budget: arcBudget(job),
     url: `https://arc.dev/remote-jobs/${kind}/${job.urlString}-${job.randomKey}`,
     ...posted,
