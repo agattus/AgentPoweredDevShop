@@ -24,7 +24,8 @@ export function createApp({ fetchImpl = fetch, publicDir = PUBLIC_DIR, now = () 
     const url = new URL(req.url || "/", "http://localhost");
     try {
       if (url.pathname === "/api/jobs") {
-        await sendJobs(url, res, { fetchImpl, now, cache });
+        const body = await readJobs(url, { fetchImpl, now, cache });
+        send(res, 200, "application/json; charset=utf-8", JSON.stringify(body));
         return;
       }
       await sendFile(url.pathname, res, publicDir);
@@ -34,18 +35,15 @@ export function createApp({ fetchImpl = fetch, publicDir = PUBLIC_DIR, now = () 
   });
 }
 
-async function sendJobs(url, res, { fetchImpl, now, cache }) {
+export async function readJobs(url, { fetchImpl = fetch, now = () => Date.now(), cache }) {
   const query = url.searchParams.get("q") || "web app";
   const fresh = url.searchParams.get("fresh") === "1";
   const key = query.trim().toLowerCase();
   const hit = cache.get(key);
-  if (!fresh && hit && now() - hit.at < TTL_MS) {
-    send(res, 200, "application/json; charset=utf-8", JSON.stringify(hit.body));
-    return;
-  }
+  if (!fresh && hit && now() - hit.at < TTL_MS) return hit.body;
   const body = await collectJobs({ query, fetchImpl });
   cache.set(key, { at: now(), body });
-  send(res, 200, "application/json; charset=utf-8", JSON.stringify(body));
+  return body;
 }
 
 async function sendFile(pathname, res, publicDir) {

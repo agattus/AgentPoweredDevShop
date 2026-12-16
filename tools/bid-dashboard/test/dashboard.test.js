@@ -10,6 +10,7 @@ import { parseWellfoundHtml } from "../src/feeds/wellfound.js";
 import { parseGunHtml } from "../src/feeds/gun.js";
 import { collectJobs } from "../src/collect.js";
 import { createApp } from "../src/server.js";
+import { createWebApp } from "../src/index.js";
 import { USER_AGENT } from "../src/boards.js";
 
 test("suggests a point inside a budget band and flags a missing budget", () => {
@@ -274,6 +275,30 @@ test("falls back to examples when a public feed fails", async () => {
   }
   assert.ok(body.jobs.some((job) => job.boardId === "freelancer" && job.source === "example"));
   assert.equal(body.jobs.every((job) => job.source === "example"), true);
+});
+
+test("hono entry returns live jobs and labeled examples", async () => {
+  let calls = 0;
+  const app = createWebApp({
+    fetchImpl: async (url, init) => {
+      calls += 1;
+      return liveFetch(url, init);
+    },
+  });
+  const response = await app.request("http://localhost/api/jobs?q=web%20app");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const payload = await response.json();
+  assert.equal(payload.submitsBids, false);
+  assert.equal(payload.jobs.some((job) => job.source === "live" && job.url.startsWith("https://www.freelancer.com/projects/")), true);
+  const upwork = payload.jobs.filter((job) => job.boardId === "upwork");
+  assert.ok(upwork.length > 0);
+  assert.ok(upwork.every((job) => job.source === "example"));
+  const afterFirst = calls;
+  await app.request("http://localhost/api/jobs?q=web%20app");
+  assert.equal(calls, afterFirst);
+  const missing = await app.request("http://localhost/secret");
+  assert.equal(missing.status, 404);
 });
 
 test("serves the page and the jobs API", async () => {
