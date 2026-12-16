@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bid dashboard · Sanatri Labs</title>
+    <meta name="description" content="Public freelance jobs in one list, with a suggested bid for each. You open the listing and place the bid yourself." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 22l5-12h4l5 12h-4l-1-3h-4l-1 3z' fill='white'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="client.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#jobs">Skip to jobs</a>
+    <header class="nav">
+      <div class="container nav-inner">
+        <div>
+          <p class="brand">Sanatri Labs</p>
+          <p class="product">Bid dashboard</p>
+        </div>
+        <a class="btn btn-ghost btn-small" href="https://github.com/agattus/AgentPoweredDevShop" rel="noopener noreferrer">Repository</a>
+      </div>
+    </header>
+
+    <main class="container" id="main">
+      <section class="hero">
+        <p class="eyebrow">You place every bid. This page never submits one.</p>
+        <h1>Freelance jobs, one list, with a suggested bid.</h1>
+        <p class="lead">
+          Live rows come from public pages and the public Freelancer API. Where a board has no public feed, the row is an example and the link opens that board's public search. A suggested bid is a percentage of the stated budget. It is a suggestion, not a guarantee of a win.
+        </p>
+        <form id="search-form" class="search" role="search">
+          <label for="q">Search words for Freelancer and PeoplePerHour</label>
+          <div class="search-row">
+            <input id="q" name="q" value="web app" maxlength="80" autocomplete="off" />
+            <button class="btn" type="submit">Update</button>
+            <button class="btn btn-ghost" id="refresh" type="button">Refresh</button>
+          </div>
+        </form>
+        <p class="status-line" id="status" role="status">Loading public listings…</p>
+      </section>
+
+      <section aria-labelledby="sources-heading">
+        <h2 id="sources-heading">Boards</h2>
+        <div id="sources" class="sources"></div>
+      </section>
+
+      <section aria-labelledby="jobs-heading">
+        <div class="jobs-head">
+          <h2 id="jobs-heading">Jobs</h2>
+          <div class="filters" id="filters" role="group" aria-label="Filter jobs"></div>
+        </div>
+        <div id="jobs"></div>
+      </section>
+    </main>
+  </body>
+</html>

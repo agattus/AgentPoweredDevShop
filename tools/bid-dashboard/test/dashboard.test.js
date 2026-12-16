@@ -1,0 +1,312 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import test from "node:test";
+import { suggestBid } from "../src/suggest.js";
+import { parsePayText } from "../src/money.js";
+import { parseFreelancerPayload } from "../src/feeds/freelancer.js";
+import { parsePeoplePerHourHtml } from "../src/feeds/peopleperhour.js";
+import { parseArcHtml } from "../src/feeds/arc.js";
+import { parseWellfoundHtml } from "../src/feeds/wellfound.js";
+import { parseGunHtml } from "../src/feeds/gun.js";
+import { collectJobs } from "../src/collect.js";
+import { createApp } from "../src/server.js";
+import { USER_AGENT } from "../src/boards.js";
+
+test("suggests a point inside a budget band and flags a missing budget", () => {
+  const range = suggestBid({ min: 500, max: 1500, currency: "USD", period: "fixed" });
+  assert.equal(range.budgetMissing, false);
+  assert.equal(range.amount, 900);
+  assert.equal(range.label, "$900");
+  assert.match(range.reason, /40%/);
+  assert.match(range.reason, /not a guarantee/);
+
+  const single = suggestBid({ min: 100, max: 100, currency: "USD", period: "fixed" });
+  assert.equal(single.amount, 85);
+  assert.match(single.reason, /85%/);
+
+  const hourly = suggestBid({ min: 40, max: 80, currency: "USD", period: "hour" });
+  assert.equal(hourly.amount, 56);
+  assert.equal(hourly.label, "$56/hr");
+
+  const yearly = suggestBid({ min: 74000, max: 129000, currency: "USD", period: "year" });
+  assert.equal(yearly.amount, 96000);
+  assert.equal(yearly.label, "$96,000/yr");
+
+  const missing = suggestBid(null);
+  assert.equal(missing.amount, null);
+  assert.equal(missing.budgetMissing, true);
+  assert.equal(missing.label, "Budget missing");
+});
+
+test("keeps a suggestion inside a narrow band", () => {
+  const narrow = suggestBid({ min: 1000, max: 1010, currency: "USD", period: "fixed" });
+  assert.ok(narrow.amount >= 1000 && narrow.amount <= 1010);
+});
+
+test("reads public price strings and ignores equity percents", () => {
+  assert.deepEqual(parsePayText("$45 /hr"), { min: 45, max: 45, currency: "USD", period: "hour" });
+  assert.deepEqual(parsePayText("$7.7K"), { min: 7700, max: 7700, currency: "USD", period: "fixed" });
+  assert.deepEqual(parsePayText("$100k – $150k • 0.1% – 0.5%", { defaultPeriod: "year" }), { min: 100000, max: 150000, currency: "USD", period: "year" });
+  assert.deepEqual(parsePayText("₹4L – ₹7L • No equity", { defaultPeriod: "year" }), { min: 400000, max: 700000, currency: "INR", period: "year" });
+  assert.deepEqual(parsePayText("$7,700 Looking for a developer"), { min: 7700, max: 7700, currency: "USD", period: "fixed" });
+  assert.equal(parsePayText("No budget yet"), null);
+});
+
+test("parses a Freelancer public API payload into listing links", () => {
+  const jobs = parseFreelancerPayload({
+    status: "success",
+    result: {
+      projects: [
+        {
+          id: 42,
+          title: "Build an orders dashboard",
+          seo_url: "web-app/Build-an-orders-dashboard-42",
+          type: "fixed",
+          budget: { minimum: 500, maximum: 1500 },
+          currency: { code: "USD" },
+          time_submitted: 1797448277,
+          preview_description: "Replace a spreadsheet.",
+        },
+        {
+          id: 43,
+          title: "Hidden",
+          seo_url: "hidden",
+          nonpublic: true,
+          budget: { minimum: 10, maximum: 20 },
+          currency: { code: "USD" },
+        },
+        {
+          id: 44,
+          title: "Hourly help",
+          seo_url: "javascript/Hourly-help-44",
+          type: "hourly",
+          budget: { minimum: 20, maximum: 40 },
+          currency: { code: "GBP" },
+          time_submitted: 1797440000,
+        },
+      ],
+    },
+  });
+  assert.equal(jobs.length, 2);
+  assert.equal(jobs[0].url, "https://www.freelancer.com/projects/web-app/Build-an-orders-dashboard-42");
+  assert.equal(jobs[0].budget.period, "fixed");
+  assert.equal(jobs[1].budget.currency, "GBP");
+  assert.equal(jobs[1].budget.period, "hour");
+});
+
+test("parses PeoplePerHour public search cards", () => {
+  const html = `
+    <div class="card__price foo"><span>$45 /hr</span></div>
+    <h6><a class="item__url extra" href="https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/figma-to-html-css-4525946">Figma to HTML/CSS</a></h6>
+    <p class="item__desc extra">Convert the design.</p>
+    <div class="card__footer extra"><div><span>2 months ago</span><span>25 proposals</span></div></div>
+    <div class="card__price foo"><span>$100</span></div>
+    <h6><a class="item__url extra" href="https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/orders-tool-99">Orders tool</a></h6>
+    <p class="item__desc extra">A small internal tool.</p>
+    <div class="card__footer extra"><div><span>3 hours ago</span></div></div>
+  `;
+  const jobs = parsePeoplePerHourHtml(html);
+  assert.equal(jobs.length, 2);
+  assert.equal(jobs[0].budget.period, "hour");
+  assert.equal(jobs[0].budget.min, 45);
+  assert.equal(jobs[0].postedLabel, "2 months ago");
+  assert.equal(jobs[0].url.endsWith("4525946"), true);
+  assert.equal(jobs[1].budget.min, 100);
+  assert.equal(jobs[1].budget.period, "fixed");
+});
+
+test("parses Arc and Wellfound public page data and Gun.io role cards", () => {
+  const arc = parseArcHtml(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+    props: {
+      pageProps: {
+        arcJobs: [{
+          randomKey: "abc123",
+          title: "DevOps Engineer",
+          urlString: "devops-engineer",
+          jobType: "contract",
+          experienceLevel: "senior",
+          postedAt: 1797368261,
+          minHourlyRate: 35,
+          maxHourlyRate: 50,
+        }],
+        externalJobs: [{
+          randomKey: "ext1",
+          title: "Support lead",
+          urlString: "support-lead",
+          postedAt: 1796688000,
+          company: { name: "Lever" },
+        }],
+      },
+    },
+  })}</script>`);
+  assert.equal(arc[0].url, "https://arc.dev/remote-jobs/details/devops-engineer-abc123");
+  assert.equal(arc[0].budget.period, "hour");
+  assert.equal(arc[1].url, "https://arc.dev/remote-jobs/j/support-lead-ext1");
+  assert.equal(arc[1].budget, null);
+
+  const wellfound = parseWellfoundHtml(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+    props: {
+      pageProps: {
+        apolloState: {
+          data: {
+            "Startup:9": { __typename: "Startup", id: "9", name: "Ligatrix", slug: "ligatrix" },
+            "JobListing:2": {
+              __typename: "JobListing",
+              id: "2",
+              slug: "sales-lead",
+              title: "Sales lead",
+              compensation: "$80k – $120k",
+              liveStartAt: 1797500000,
+              remote: true,
+              startup: { __ref: "Startup:9" },
+            },
+            "JobListing:1": {
+              __typename: "JobListing",
+              id: "1",
+              slug: "backend-engineer",
+              title: "Backend engineer",
+              compensation: "$100k – $150k • 0.1% – 0.5%",
+              liveStartAt: 1797400000,
+              remote: true,
+              primaryRole: { slug: "backend-engineer" },
+              startup: { __ref: "Startup:9" },
+            },
+          },
+        },
+      },
+    },
+  })}</script>`);
+  assert.equal(wellfound[0].title, "Backend engineer");
+  assert.equal(wellfound[0].url, "https://wellfound.com/jobs/1-backend-engineer");
+  assert.equal(wellfound[0].budget.max, 150000);
+  assert.equal(wellfound[0].excerpt, "Ligatrix · Remote");
+
+  const gun = parseGunHtml(`
+    <h2>Ignore this heading</h2>
+    <div class="card-default flex">
+      <h2>AI/ML backend engineer</h2>
+      <p class="text-16">You&#039;ll own the pipelines.</p>
+      <div class="flex flex-wrap"><span>Python</span></div>
+    </div>
+  `);
+  assert.equal(gun.length, 1);
+  assert.equal(gun[0].title, "AI/ML backend engineer");
+  assert.match(gun[0].excerpt, /You'll own the pipelines/);
+  assert.match(gun[0].excerpt, /Python/);
+  assert.equal(gun[0].url, "https://gun.io/jobs/");
+  assert.equal(gun[0].budget, null);
+});
+
+function responseFor(body, { json = false, status = 200 } = {}) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => (json ? body : JSON.parse(body)),
+    text: async () => (json ? JSON.stringify(body) : body),
+  };
+}
+
+function liveFetch(url, init) {
+  const href = String(url);
+  assert.equal(init.headers["User-Agent"], USER_AGENT);
+  assert.equal(init.headers.Authorization, undefined);
+  assert.equal(init.headers["freelancer-oauth-v1"], undefined);
+  if (href.includes("freelancer.com/api")) {
+    return responseFor({
+      status: "success",
+      result: {
+        projects: [{
+          id: 42,
+          title: "Build an orders dashboard",
+          seo_url: "web-app/Build-an-orders-dashboard-42",
+          type: "fixed",
+          budget: { minimum: 500, maximum: 1500 },
+          currency: { code: "USD" },
+          time_submitted: 1797448277,
+          preview_description: "Replace a spreadsheet.",
+        }],
+      },
+    }, { json: true });
+  }
+  if (href.includes("peopleperhour.com")) {
+    return responseFor(`<div class="card__price"><span>$100</span></div><a class="item__url" href="https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/orders-tool-99">Orders tool</a><p class="item__desc">A tool.</p><div class="card__footer"><span>today</span></div>`);
+  }
+  if (href.includes("arc.dev")) {
+    return responseFor(`<script id="__NEXT_DATA__">${JSON.stringify({ props: { pageProps: { arcJobs: [{ randomKey: "abc", title: "DevOps Engineer", urlString: "devops-engineer", jobType: "contract", minHourlyRate: 35, maxHourlyRate: 50, postedAt: 1797368261 }], externalJobs: [] } } })}</script>`);
+  }
+  if (href.includes("wellfound.com")) {
+    return responseFor(`<script id="__NEXT_DATA__">${JSON.stringify({ props: { pageProps: { apolloState: { data: { "JobListing:1": { __typename: "JobListing", id: "1", slug: "backend-engineer", title: "Backend engineer", compensation: "$100k – $150k", liveStartAt: 1797400000, remote: true } } } } } })}</script>`);
+  }
+  if (href.includes("gun.io")) {
+    return responseFor(`<div class="card-default"><h2>Backend engineer</h2><p>Ships APIs.</p><div><span>Python</span></div></div>`);
+  }
+  throw new Error(`unexpected url ${href}`);
+}
+
+test("collects live jobs and labeled examples without sending credentials", async () => {
+  const body = await collectJobs({ query: "web app", fetchImpl: liveFetch });
+  assert.equal(body.submitsBids, false);
+  assert.equal(body.query, "web app");
+  const liveBoards = body.boards.filter((board) => board.mode === "live");
+  assert.deepEqual(liveBoards.map((board) => board.status), ["live", "live", "live", "live", "live"]);
+  const freelancer = body.jobs.find((job) => job.id === "freelancer:42");
+  assert.equal(freelancer.source, "live");
+  assert.equal(freelancer.suggestion.amount, 900);
+  assert.equal(freelancer.url, "https://www.freelancer.com/projects/web-app/Build-an-orders-dashboard-42");
+  const upwork = body.jobs.filter((job) => job.boardId === "upwork");
+  assert.ok(upwork.every((job) => job.source === "example"));
+  assert.ok(upwork.every((job) => job.suggestion.reason.startsWith("Example only")));
+  assert.equal(upwork[0].url, "https://www.upwork.com/nx/search/jobs/?q=web%20app&sort=recency");
+  assert.equal(body.boards.find((board) => board.id === "contra").searchUrl, "https://contra.com/jobs");
+  assert.equal(body.jobs.some((job) => job.boardId === "freelancer" && job.source === "example"), false);
+});
+
+test("falls back to examples when a public feed fails", async () => {
+  const body = await collectJobs({
+    query: "dashboard",
+    fetchImpl: async () => {
+      throw new Error("blocked");
+    },
+  });
+  for (const board of body.boards.filter((item) => item.mode === "live")) {
+    assert.equal(board.status, "example");
+    assert.match(board.error, /blocked/);
+  }
+  assert.ok(body.jobs.some((job) => job.boardId === "freelancer" && job.source === "example"));
+  assert.equal(body.jobs.every((job) => job.source === "example"), true);
+});
+
+test("serves the page and the jobs API", async () => {
+  let calls = 0;
+  const server = createApp({
+    fetchImpl: async (url, init) => {
+      calls += 1;
+      return liveFetch(url, init);
+    },
+  });
+  const listening = once(server, "listening");
+  server.listen(0, "127.0.0.1");
+  await listening;
+  const { port } = server.address();
+  try {
+    const page = await fetch(`http://127.0.0.1:${port}/`);
+    const html = await page.text();
+    assert.equal(page.status, 200);
+    assert.match(html, /never submits one/);
+    assert.match(html, /suggested bid/i);
+
+    const first = await fetch(`http://127.0.0.1:${port}/api/jobs?q=web%20app`);
+    const payload = await first.json();
+    assert.equal(payload.jobs.some((job) => job.url.startsWith("https://www.freelancer.com/projects/")), true);
+    const afterFirst = calls;
+    await fetch(`http://127.0.0.1:${port}/api/jobs?q=web%20app`);
+    assert.equal(calls, afterFirst);
+    await fetch(`http://127.0.0.1:${port}/api/jobs?q=web%20app&fresh=1`);
+    assert.ok(calls > afterFirst);
+    const missing = await fetch(`http://127.0.0.1:${port}/secret`);
+    assert.equal(missing.status, 404);
+  } finally {
+    server.close();
+    await once(server, "close");
+  }
+});
