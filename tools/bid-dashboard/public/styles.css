@@ -153,6 +153,8 @@ input[type="search"], input[name="q"], input#q {
 
 .pill-example { background: var(--warn-bg); color: var(--warn); }
 
+.pill-empty { background: var(--bg-alt); color: var(--muted); border: 1px solid var(--border); }
+
 .jobs-head {
   display: flex;
   justify-content: space-between;
@@ -196,6 +198,8 @@ tr.is-example { background: #fffdf8; }
 .title-link:hover { text-decoration: underline; }
 
 .excerpt { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.88rem; }
+
+.skills { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.8rem; }
 
 .open-link { display: inline-block; margin-top: 0.35rem; font-weight: 600; }
 

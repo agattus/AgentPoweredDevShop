@@ -13,7 +13,9 @@ npm start
 
 Open <http://localhost:3080>. The search box defaults to `web app`. Set `PORT` to use another port.
 
-Arc, Wellfound, and Gun.io show their public pages as published. The search box is sent only to Freelancer and PeoplePerHour.
+## Search
+
+The search box is sent to Freelancer and PeoplePerHour. Arc, Wellfound, and Gun.io are read from their public pages, which do not take a search. Every live board then keeps a listing only when each search word appears in the title, excerpt, or skills. Small words such as "the" and "for" are ignored. Matching ignores case. A word matches that word or the same word with a simple ending, so "engineer" matches "engineering". "app" also matches "application", and "web" matches "website". Listings with the words in the title come first. A live board with no match says so and does not fill in unrelated live jobs. Upwork, Fiverr, Guru, Contra, and Toptal still show example rows. Open-search links include the words where that site has a public search URL. Fiverr's public link stays the programming category because buyer requests are not public.
 
 ## What is live
 

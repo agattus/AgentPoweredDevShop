@@ -49,12 +49,18 @@ function pill(source) {
     : el("span", "pill pill-example", "Example");
 }
 
+function boardPill(status) {
+  if (status === "live") return el("span", "pill pill-live", "Live");
+  if (status === "empty") return el("span", "pill pill-empty", "No match");
+  return el("span", "pill pill-example", "Example");
+}
+
 function renderSources() {
   sources.replaceChildren();
   for (const board of payload.boards) {
     const card = el("article", "source");
     const title = el("h3");
-    title.append(el("span", null, board.name), pill(board.status === "live" ? "live" : "example"));
+    title.append(el("span", null, board.name), boardPill(board.status));
     const note = el("p", null, board.note);
     card.append(title, note, externalLink(board.searchUrl, "btn btn-ghost btn-small", "Open search"));
     sources.append(card);
@@ -99,7 +105,11 @@ function renderJobs() {
   const rows = visibleJobs();
   const wrap = el("div", "table-wrap");
   if (!rows.length) {
-    wrap.append(el("p", "empty", "Nothing matches this filter."));
+    const board = payload.boards.find((item) => item.id === boardFilter);
+    const message = board?.status === "empty"
+      ? `No public listings matched “${payload.query}”.`
+      : "Nothing matches this filter.";
+    wrap.append(el("p", "empty", message));
     jobs.replaceChildren(wrap);
     return;
   }
@@ -147,6 +157,8 @@ function jobCell(job) {
   const wrap = el("div");
   wrap.append(externalLink(job.url, "title-link", job.title));
   if (job.excerpt) wrap.append(el("p", "excerpt", job.excerpt));
+  const shownSkills = (job.skills || []).filter((skill) => !String(job.excerpt || "").toLowerCase().includes(skill.toLowerCase()));
+  if (shownSkills.length) wrap.append(el("p", "skills", shownSkills.join(", ")));
   const action = externalLink(job.url, "open-link", job.linkLabel);
   action.setAttribute("aria-label", `${job.linkLabel}: ${job.title}`);
   wrap.append(action);
