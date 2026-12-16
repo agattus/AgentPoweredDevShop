@@ -1,6 +1,6 @@
 # Bid dashboard
 
-A local page that lists public freelance jobs and suggests a bid for each one. You open the listing and place the bid yourself. This tool does not sign in, does not store credentials, and does not submit, draft, or automate bids.
+A local page that lists public freelance jobs and suggests a bid and a short proposal for each one. You open the listing and place the bid yourself. This tool does not sign in, does not store credentials, and does not submit, draft, or automate bids.
 
 ## Run it
 
@@ -43,6 +43,10 @@ Example rows are labeled Example. Their links open the board's public search or 
 ## Suggested bid
 
 A stated range uses 40% of the way from the low end to the high end, rounded down, and kept inside the band. A single stated amount uses 85% of that amount, rounded down. A missing budget is flagged and no amount is invented. The label is a suggestion, not a guarantee of a win.
+
+## Suggested proposal
+
+Each job row has a Describe your proposal block. The text is a few plain sentences for the proposal field on the freelance site. It uses the title, the excerpt, the skills, and the budget when those are present. A missing budget is called out and no price is invented. Example rows skip the fictional excerpt. The block is labeled Suggestion and has a Copy button. You paste the text yourself and edit it first. The page does not submit or draft a bid.
 
 ## Checks
 
