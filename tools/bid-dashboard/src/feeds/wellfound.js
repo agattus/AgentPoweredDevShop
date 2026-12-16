@@ -5,6 +5,14 @@ import { parsePayText } from "../money.js";
 
 const SOFTWARE = /engineer|developer|software|frontend|backend|full[\s-]?stack|devops|programmer/i;
 
+function roleSkill(value, apollo) {
+  const role = value.primaryRole;
+  if (!role || typeof role !== "object") return [];
+  const resolved = role.__ref && apollo ? apollo[role.__ref] : role;
+  const name = resolved?.name || resolved?.title || (resolved?.slug ? String(resolved.slug).replace(/-/g, " ") : "");
+  return name ? [String(name)] : [];
+}
+
 export function parseWellfoundHtml(html) {
   const data = readNextData(html);
   const apollo = data?.props?.pageProps?.apolloState?.data;
@@ -19,6 +27,7 @@ export function parseWellfoundHtml(html) {
       id: `wellfound:${value.id}`,
       title: String(value.title),
       excerpt: where,
+      skills: roleSkill(value, apollo),
       budget: parsePayText(value.compensation, { defaultPeriod: "year" }),
       url: `https://wellfound.com/jobs/${value.id}-${value.slug}`,
       software: SOFTWARE.test(`${value.title} ${value.primaryRole?.slug || ""}`),
