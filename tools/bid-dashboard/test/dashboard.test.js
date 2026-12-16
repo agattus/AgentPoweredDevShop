@@ -51,12 +51,15 @@ test("suggests a short proposal from the listing and skips missing fields", () =
     suggestion,
   });
   assert.equal(full.label, "Suggestion");
+  assert.equal(full.copyable, true);
   assert.match(full.text, /Build an orders dashboard/);
   assert.match(full.text, /The listing says: Replace a spreadsheet\./);
-  assert.match(full.text, /The listing names these skills: JavaScript and Web Development/);
+  assert.match(full.text, /also on my profile are JavaScript and Web Development/);
   assert.match(full.text, /I would offer \$900 against the stated budget of \$500–\$1,500/);
+  assert.match(full.text, /internal web tools/);
   assert.doesNotMatch(full.text, /\b(years|certified|expert|portfolio)\b/i);
   assert.doesNotMatch(full.text, /^Hi\b/);
+  assert.doesNotMatch(full.text, /I can do the work/);
 
   const hourly = suggestProposal({
     title: "Front-end fixes",
@@ -64,9 +67,10 @@ test("suggests a short proposal from the listing and skips missing fields", () =
     budgetLabel: "$25–$40/hr",
     suggestion: suggestBid({ min: 25, max: 40, currency: "USD", period: "hour" }),
   });
-  assert.match(hourly.text, /The listing names these skills: CSS/);
+  assert.equal(hourly.copyable, true);
   assert.match(hourly.text, /\$31\/hr against the stated budget of \$25–\$40\/hr/);
   assert.doesNotMatch(hourly.text, /The listing says/);
+  assert.doesNotMatch(hourly.text, /\bCSS\b/);
 
   const missing = suggestProposal({
     title: "Example: Small internal tool, budget not stated",
@@ -81,13 +85,40 @@ test("suggests a short proposal from the listing and skips missing fields", () =
   assert.doesNotMatch(missing.text, /\$\d/);
 
   const many = suggestProposal({
-    title: "Site build",
+    title: "React site build",
     skills: ["PHP", "HTML", "CSS", "React", "Node.js", "API", "MySQL"],
     budgetLabel: "Not listed",
     suggestion: suggestBid(null),
   });
-  assert.match(many.text, /PHP, HTML, CSS, React, Node\.js, API, and others/);
-  assert.doesNotMatch(many.text, /MySQL/);
+  assert.match(many.text, /React and Node\.js/);
+  assert.doesNotMatch(many.text, /PHP|MySQL|The listing names these skills/);
+
+  const logo = suggestProposal({
+    title: "Modern Restaurant/Bar/Gaming Facility Logo Design",
+    excerpt: "I need a distinctive logo for a new casual comfort food Restaurant/Bar/Gaming Facility. The design s",
+    skills: ["Logo Design", "Illustrator"],
+    budgetLabel: "$250–$750",
+    suggestion: suggestBid({ min: 250, max: 750, currency: "USD", period: "fixed" }),
+  });
+  assert.equal(logo.label, "Outside profile");
+  assert.equal(logo.copyable, false);
+  assert.match(logo.text, /does not match it/);
+  assert.match(logo.text, /Modern Restaurant\/Bar\/Gaming Facility Logo Design/);
+  assert.doesNotMatch(logo.text, /The design s/);
+  assert.doesNotMatch(logo.text, /I can do the work/);
+  assert.doesNotMatch(logo.text, /I would offer/);
+  assert.doesNotMatch(logo.text, /The listing names these skills/);
+
+  const cutOff = suggestProposal({
+    title: "Orders dashboard",
+    excerpt: "Replace the spreadsheet the team uses today. The design s",
+    skills: ["JavaScript"],
+    budgetLabel: "$500–$1,500",
+    suggestion,
+  });
+  assert.equal(cutOff.copyable, true);
+  assert.match(cutOff.text, /The listing says: Replace the spreadsheet the team uses today\./);
+  assert.doesNotMatch(cutOff.text, /The design s/);
 
   const [orders, missingJob] = exampleJobs("freelancer", "web app");
   assert.match(orders.proposal.text, /Web app for tracking orders/);
