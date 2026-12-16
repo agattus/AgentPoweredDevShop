@@ -1,4 +1,5 @@
 import { suggestBid } from "./suggest.js";
+import { suggestProposal } from "./propose.js";
 import { formatBudget, formatPosted } from "./money.js";
 
 export const USER_AGENT = "SanatriLabsBidDashboard/0.1 (+https://github.com/agattus/AgentPoweredDevShop; public pages only)";
@@ -129,9 +130,17 @@ function skillList(value) {
 export function toJob(partial) {
   const suggestion = suggestBid(partial.budget);
   const skills = skillList(partial.skills);
+  const budgetLabel = formatBudget(partial.budget);
   if (partial.source === "example") {
     suggestion.reason = `Example only, not a live listing. ${suggestion.reason}`;
   }
+  const proposal = suggestProposal({
+    title: partial.title,
+    excerpt: partial.source === "example" ? "" : partial.excerpt,
+    skills,
+    budgetLabel,
+    suggestion,
+  });
   return {
     id: partial.id,
     boardId: partial.boardId,
@@ -139,8 +148,9 @@ export function toJob(partial) {
     title: partial.title,
     excerpt: partial.excerpt || "",
     skills,
-    budgetLabel: formatBudget(partial.budget),
+    budgetLabel,
     suggestion,
+    proposal,
     postedAt: partial.postedAt || null,
     postedLabel: partial.postedLabel || "Date not listed",
     url: partial.url,

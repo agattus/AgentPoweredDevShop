@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import test from "node:test";
 import { suggestBid } from "../src/suggest.js";
+import { suggestProposal } from "../src/propose.js";
 import { parsePayText } from "../src/money.js";
 import { parseFreelancerPayload } from "../src/feeds/freelancer.js";
 import { parsePeoplePerHourHtml } from "../src/feeds/peopleperhour.js";
@@ -12,7 +13,7 @@ import { collectJobs } from "../src/collect.js";
 import { queryWords, rankJobs } from "../src/match.js";
 import { createApp } from "../src/server.js";
 import { createWebApp } from "../src/index.js";
-import { USER_AGENT } from "../src/boards.js";
+import { USER_AGENT, exampleJobs } from "../src/boards.js";
 
 test("suggests a point inside a budget band and flags a missing budget", () => {
   const range = suggestBid({ min: 500, max: 1500, currency: "USD", period: "fixed" });
@@ -38,6 +39,62 @@ test("suggests a point inside a budget band and flags a missing budget", () => {
   assert.equal(missing.amount, null);
   assert.equal(missing.budgetMissing, true);
   assert.equal(missing.label, "Budget missing");
+});
+
+test("suggests a short proposal from the listing and skips missing fields", () => {
+  const suggestion = suggestBid({ min: 500, max: 1500, currency: "USD", period: "fixed" });
+  const full = suggestProposal({
+    title: "Build an orders dashboard",
+    excerpt: "Replace a spreadsheet.",
+    skills: ["JavaScript", "JavaScript", "Web Development"],
+    budgetLabel: "$500–$1,500",
+    suggestion,
+  });
+  assert.equal(full.label, "Suggestion");
+  assert.match(full.text, /Build an orders dashboard/);
+  assert.match(full.text, /The listing says: Replace a spreadsheet\./);
+  assert.match(full.text, /The listing names these skills: JavaScript and Web Development/);
+  assert.match(full.text, /I would offer \$900 against the stated budget of \$500–\$1,500/);
+  assert.doesNotMatch(full.text, /\b(years|certified|expert|portfolio)\b/i);
+  assert.doesNotMatch(full.text, /^Hi\b/);
+
+  const hourly = suggestProposal({
+    title: "Front-end fixes",
+    skills: ["CSS"],
+    budgetLabel: "$25–$40/hr",
+    suggestion: suggestBid({ min: 25, max: 40, currency: "USD", period: "hour" }),
+  });
+  assert.match(hourly.text, /The listing names these skills: CSS/);
+  assert.match(hourly.text, /\$31\/hr against the stated budget of \$25–\$40\/hr/);
+  assert.doesNotMatch(hourly.text, /The listing says/);
+
+  const missing = suggestProposal({
+    title: "Example: Small internal tool, budget not stated",
+    excerpt: "",
+    skills: [],
+    budgetLabel: "Not listed",
+    suggestion: suggestBid(null),
+  });
+  assert.match(missing.text, /"Small internal tool, budget not stated"/);
+  assert.match(missing.text, /No budget is listed/);
+  assert.doesNotMatch(missing.text, /Example:/);
+  assert.doesNotMatch(missing.text, /\$\d/);
+
+  const many = suggestProposal({
+    title: "Site build",
+    skills: ["PHP", "HTML", "CSS", "React", "Node.js", "API", "MySQL"],
+    budgetLabel: "Not listed",
+    suggestion: suggestBid(null),
+  });
+  assert.match(many.text, /PHP, HTML, CSS, React, Node\.js, API, and others/);
+  assert.doesNotMatch(many.text, /MySQL/);
+
+  const [orders, missingJob] = exampleJobs("freelancer", "web app");
+  assert.match(orders.proposal.text, /Web app for tracking orders/);
+  assert.match(orders.proposal.text, /\$775/);
+  assert.doesNotMatch(orders.proposal.text, /Fictional example/);
+  assert.match(missingJob.proposal.text, /No budget is listed/);
+  assert.doesNotMatch(missingJob.proposal.text, /Fictional example/);
 });
 
 test("keeps a suggestion inside a narrow band", () => {
@@ -287,6 +344,12 @@ test("collects live jobs and labeled examples without sending credentials", asyn
   assert.equal(freelancer.suggestion.amount, 900);
   assert.equal(freelancer.excerpt, "Replace a spreadsheet.");
   assert.deepEqual(freelancer.skills, ["JavaScript"]);
+  assert.equal(freelancer.proposal.label, "Suggestion");
+  assert.match(freelancer.proposal.text, /Build a web app for orders/);
+  assert.match(freelancer.proposal.text, /Replace a spreadsheet/);
+  assert.match(freelancer.proposal.text, /JavaScript/);
+  assert.match(freelancer.proposal.text, /\$900/);
+  assert.doesNotMatch(freelancer.proposal.text, /^Hi\b/);
   assert.equal(freelancer.url, "https://www.freelancer.com/projects/web-app/Build-an-orders-dashboard-42");
   assert.equal(body.jobs.some((job) => job.id === "freelancer:99"), false);
   assert.equal(body.jobs.some((job) => job.title === "Logo refresh"), false);
@@ -296,6 +359,11 @@ test("collects live jobs and labeled examples without sending credentials", asyn
   const upwork = body.jobs.filter((job) => job.boardId === "upwork");
   assert.ok(upwork.every((job) => job.source === "example"));
   assert.ok(upwork.every((job) => job.suggestion.reason.startsWith("Example only")));
+  assert.ok(upwork.every((job) => job.proposal.label === "Suggestion"));
+  assert.match(upwork[0].proposal.text, /Admin dashboard for a small team/);
+  assert.match(upwork[0].proposal.text, /\$2,100/);
+  assert.doesNotMatch(upwork[0].proposal.text, /Fictional example/);
+  assert.match(upwork[1].proposal.text, /Playwright tests for a checkout flow/);
   assert.equal(upwork[0].url, "https://www.upwork.com/nx/search/jobs/?q=web%20app&sort=recency");
   assert.equal(body.boards.find((board) => board.id === "contra").searchUrl, "https://contra.com/jobs?query=web%20app");
   assert.equal(body.boards.find((board) => board.id === "toptal").searchUrl, "https://www.toptal.com/freelance-jobs?q=web%20app");
@@ -396,10 +464,14 @@ test("serves the page and the jobs API", async () => {
     assert.equal(page.status, 200);
     assert.match(html, /never submits one/);
     assert.match(html, /suggested bid/i);
+    assert.match(html, /Describe your proposal/);
 
     const first = await fetch(`http://127.0.0.1:${port}/api/jobs?q=web%20app`);
     const payload = await first.json();
     assert.equal(payload.jobs.some((job) => job.url.startsWith("https://www.freelancer.com/projects/")), true);
+    const liveJob = payload.jobs.find((job) => job.id === "freelancer:42");
+    assert.match(liveJob.proposal.text, /Replace a spreadsheet/);
+    assert.equal(liveJob.proposal.label, "Suggestion");
     const afterFirst = calls;
     await fetch(`http://127.0.0.1:${port}/api/jobs?q=web%20app`);
     assert.equal(calls, afterFirst);

@@ -114,7 +114,7 @@ function renderJobs() {
     return;
   }
   const table = document.createElement("table");
-  table.append(el("caption", "visually-hidden", "Jobs and suggested bids"));
+  table.append(el("caption", "visually-hidden", "Jobs, suggested bids, and suggested proposals"));
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
   for (const label of ["Site", "Job", "Budget", "Suggested bid", "Why this bid", "Posted"]) {
@@ -124,7 +124,7 @@ function renderJobs() {
   const body = document.createElement("tbody");
   for (const job of rows) {
     const row = document.createElement("tr");
-    if (job.source === "example") row.className = "is-example";
+    row.className = job.source === "example" ? "is-example job-main" : "job-main";
     row.append(
       cell("Site", siteCell(job)),
       cell("Job", jobCell(job)),
@@ -133,7 +133,14 @@ function renderJobs() {
       cell("Why this bid", el("p", "why", job.suggestion.reason)),
       cell("Posted", el("span", "nowrap", job.postedLabel)),
     );
-    body.append(row);
+    const proposalRow = document.createElement("tr");
+    proposalRow.className = job.source === "example" ? "is-example proposal-row" : "proposal-row";
+    const proposalCell = document.createElement("td");
+    proposalCell.colSpan = 6;
+    proposalCell.className = "proposal-cell";
+    proposalCell.append(proposalBlock(job));
+    proposalRow.append(proposalCell);
+    body.append(row, proposalRow);
   }
   table.append(head, body);
   wrap.append(table);
@@ -170,6 +177,75 @@ function bidCell(job) {
   const amount = el("p", job.suggestion.budgetMissing ? "bid missing" : "bid nowrap", job.suggestion.label);
   wrap.append(amount);
   return wrap;
+}
+
+const copyTimers = new WeakMap();
+
+function proposalBlock(job) {
+  const proposal = job.proposal || { label: "Suggestion", text: "" };
+  const wrap = el("div", "proposal");
+  const head = el("div", "proposal-head");
+  const button = el("button", "btn btn-ghost btn-small");
+  button.type = "button";
+  const buttonLabel = el("span", null, "Copy");
+  button.append(buttonLabel, el("span", "visually-hidden", ` suggested proposal for ${job.title}`));
+  button.addEventListener("click", () => copyProposal(proposal.text, button, buttonLabel));
+  head.append(
+    el("p", "proposal-title", "Describe your proposal"),
+    el("span", "pill pill-suggestion", proposal.label || "Suggestion"),
+    button,
+  );
+  wrap.append(
+    head,
+    el("p", "proposal-text", proposal.text),
+    el("p", "proposal-hint", "Paste this into the proposal field and edit it before you send. This page does not send it."),
+  );
+  return wrap;
+}
+
+async function copyProposal(text, button, buttonLabel) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      copyWithSelection(text);
+    }
+    markCopied(button, buttonLabel);
+  } catch {
+    try {
+      copyWithSelection(text);
+      markCopied(button, buttonLabel);
+    } catch {
+      buttonLabel.textContent = "Copy failed";
+      scheduleRestore(button, buttonLabel);
+    }
+  }
+}
+
+function copyWithSelection(text) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.left = "-999px";
+  document.body.append(area);
+  area.select();
+  const ok = document.execCommand("copy");
+  area.remove();
+  if (!ok) throw new Error("copy failed");
+}
+
+function markCopied(button, buttonLabel) {
+  buttonLabel.textContent = "Copied";
+  scheduleRestore(button, buttonLabel);
+}
+
+function scheduleRestore(button, buttonLabel) {
+  const previous = copyTimers.get(button);
+  if (previous) clearTimeout(previous);
+  copyTimers.set(button, setTimeout(() => {
+    buttonLabel.textContent = "Copy";
+  }, 2000));
 }
 
 async function load(fresh) {

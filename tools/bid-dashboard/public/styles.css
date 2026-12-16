@@ -153,6 +153,8 @@ input[type="search"], input[name="q"], input#q {
 
 .pill-example { background: var(--warn-bg); color: var(--warn); }
 
+.pill-suggestion { background: var(--primary-soft); color: var(--primary-dark); }
+
 .pill-empty { background: var(--bg-alt); color: var(--muted); border: 1px solid var(--border); }
 
 .jobs-head {
@@ -193,6 +195,25 @@ th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color
 
 tr.is-example { background: #fffdf8; }
 
+tr.job-main td { border-bottom-color: transparent; padding-bottom: 0.35rem; }
+
+.proposal { display: grid; gap: 0.35rem; padding: 0.1rem 0 0.2rem; }
+
+.proposal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+.proposal-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.proposal-text { margin: 0; max-width: 52rem; }
+
+.proposal-hint { margin: 0; color: var(--muted); font-size: 0.82rem; }
+
 .title-link { font-weight: 700; text-decoration: none; }
 
 .title-link:hover { text-decoration: underline; }
@@ -231,4 +252,6 @@ tr.is-example { background: #fffdf8; }
   tr { border-bottom: 1px solid var(--border); padding: 0.4rem 0; }
   td { border: 0; padding: 0.35rem 0.9rem; }
   td::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  td.proposal-cell::before { content: none; }
+  tr.proposal-row { padding-top: 0; }
 }
