@@ -1,0 +1,41 @@
+# Bid dashboard
+
+A local page that lists public freelance jobs and suggests a bid for each one. You open the listing and place the bid yourself. This tool does not sign in, does not store credentials, and does not submit, draft, or automate bids.
+
+## Run it
+
+From this directory:
+
+```bash
+npm install
+npm start
+```
+
+Open <http://localhost:3080>. The search box defaults to `web app`. Set `PORT` to use another port.
+
+Arc, Wellfound, and Gun.io show their public pages as published. The search box is sent only to Freelancer and PeoplePerHour.
+
+## What is live
+
+| Board | Data in this dashboard |
+| --- | --- |
+| Freelancer | Live. Public projects API. No account. |
+| PeoplePerHour | Live. Public job search page. |
+| Arc | Live. Public remote jobs page. |
+| Wellfound | Live featured listings on the public jobs page, not the full signed-in search. |
+| Gun.io | Live role blurbs on the public jobs page. No per-role URL or budget. Each link opens that page. |
+| Upwork | Link-out. Example rows. The server is blocked. |
+| Fiverr | Link-out. Example rows. Buyer requests need a signed-in account. |
+| Guru | Link-out. Example rows. The server is blocked. |
+| Contra | Link-out. Example rows. The jobs page sends you to sign in. |
+| Toptal | Link-out. Example rows. The server is blocked. |
+
+Example rows are labeled Example. Their links open the board's public search or jobs page, not a made-up listing.
+
+## Suggested bid
+
+A stated range uses 40% of the way from the low end to the high end, rounded down, and kept inside the band. A single stated amount uses 85% of that amount, rounded down. A missing budget is flagged and no amount is invented. The label is a suggestion, not a guarantee of a win.
+
+## Checks
+
+`npm test` and `npm run lint`.
