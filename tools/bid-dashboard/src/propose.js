@@ -126,6 +126,16 @@ function outsideProfile(text) {
   return matchingTerms(text, OUTSIDE_TERMS).length > 0;
 }
 
+function listingText({ title, excerpt, skills } = {}) {
+  return [title, excerpt, ...(Array.isArray(skills) ? skills : [])].join("\n");
+}
+
+export function matchesProfile(job = {}) {
+  const listed = listingText(job);
+  if (outsideProfile(listed)) return false;
+  return matchingTerms(listed, PROFILE_TERMS).length > 0;
+}
+
 function focusSentence(terms) {
   const tests = terms.some((term) => TEST_TERMS.includes(term));
   const tools = terms.some((term) => !TEST_TERMS.includes(term));
@@ -137,17 +147,18 @@ function focusSentence(terms) {
 export function suggestProposal({ title, excerpt, skills, budgetLabel, suggestion } = {}) {
   const name = workTitle(title);
   const description = cleanExcerpt(excerpt);
-  const listed = [title, excerpt, ...(Array.isArray(skills) ? skills : [])].join("\n");
+  const listed = listingText({ title, excerpt, skills });
   const terms = matchingTerms(listed, PROFILE_TERMS);
   const overlap = profileSkills(skills);
+  const profileMatch = matchesProfile({ title, excerpt, skills });
 
-  if (outsideProfile(listed) || terms.length === 0) {
+  if (!profileMatch) {
     const parts = [
       `Do not paste a proposal for "${name}".`,
       "The profile is internal web tools and test automation, and this listing does not match it.",
       "A proposal that says you can do this work is what the freelance site flags as inconsistent with your profile.",
     ];
-    return { label: "Outside profile", copyable: false, text: parts.join(" ") };
+    return { label: "Outside profile", copyable: false, matchesProfile: false, text: parts.join(" ") };
   }
 
   const parts = [
@@ -168,5 +179,5 @@ export function suggestProposal({ title, excerpt, skills, budgetLabel, suggestio
     parts.push("No budget is listed, so I would confirm the price after reading the full listing.");
   }
   parts.push("I would agree a short written scope for this work before starting.");
-  return { label: "Suggestion", copyable: true, text: parts.join(" ") };
+  return { label: "Suggestion", copyable: true, matchesProfile: true, text: parts.join(" ") };
 }

@@ -1,5 +1,5 @@
 import { suggestBid } from "./suggest.js";
-import { suggestProposal } from "./propose.js";
+import { matchesProfile, suggestProposal } from "./propose.js";
 import { formatBudget, formatPosted } from "./money.js";
 
 export const USER_AGENT = "SanatriLabsBidDashboard/0.1 (+https://github.com/agattus/AgentPoweredDevShop; public pages only)";
@@ -72,6 +72,7 @@ export function toJob(partial) {
     budgetLabel,
     suggestion,
     proposal,
+    matchesProfile: matchesProfile({ title: partial.title, excerpt: partial.excerpt, skills }),
     postedAt: partial.postedAt || null,
     postedLabel: partial.postedLabel || "Date not listed",
     url: partial.url,

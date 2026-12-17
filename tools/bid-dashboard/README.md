@@ -23,6 +23,8 @@ The hosted page is <https://bid-dashboard-seven.vercel.app>. It does not sign in
 
 The search box is sent to Freelancer and PeoplePerHour. Arc, Wellfound, and Gun.io are read from their public pages, which do not take a search. Every board keeps a listing only when each search word appears in the title, excerpt, or skills. Small words such as "the" and "for" are ignored. Matching ignores case. A word matches that word or the same word with a simple ending, so "engineer" matches "engineering". "app" also matches "application", and "web" matches "website". Listings with the words in the title come first. A board with no match says so and does not fill in unrelated jobs. Upwork, Fiverr, Guru, Contra, and Toptal are not listed: those sites block this server or require a signed-in account, and the dashboard does not invent rows for them.
 
+For my skills starts on. It keeps a listing when the title, excerpt, or skills match the profile in [`docs/freelancer-profile.md`](../../docs/freelancer-profile.md): internal web tools and test automation, including JavaScript, React, Node.js, dashboards, and Playwright. A logo, illustration, or other listing outside that profile is hidden until the filter is turned off. The same check decides whether a proposal is safe to copy.
+
 ## What is live
 
 | Board | Data in this dashboard |
