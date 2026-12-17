@@ -46,7 +46,7 @@ A stated range uses 40% of the way from the low end to the high end, rounded dow
 
 ## Suggested proposal
 
-Each job row has a Describe your proposal block. The text is a few plain sentences for the proposal field on the freelance site. It uses the title, the excerpt, the skills, and the budget when those are present. A missing budget is called out and no price is invented. Example rows skip the fictional excerpt. The block is labeled Suggestion and has a Copy button. You paste the text yourself and edit it first. The page does not submit or draft a bid.
+Each job row has a Describe your proposal block. Pasteable text is written only when the listing matches the profile in [`docs/freelancer-profile.md`](../../docs/freelancer-profile.md): internal web tools and test automation. The sentences use the title, a finished excerpt, the listed skills that are also on that profile, and the budget when those are present. A preview cut off mid-word is not quoted. A listing such as logo design is marked Outside profile and has no Copy button, so the text does not claim work the profile does not do. A missing budget is called out and no price is invented. Example rows skip the fictional excerpt. You paste a matching suggestion yourself and edit it first. The page does not submit or draft a bid.
 
 ## Checks
 

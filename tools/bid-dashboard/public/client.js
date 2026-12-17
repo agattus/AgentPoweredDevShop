@@ -182,24 +182,26 @@ function bidCell(job) {
 const copyTimers = new WeakMap();
 
 function proposalBlock(job) {
-  const proposal = job.proposal || { label: "Suggestion", text: "" };
-  const wrap = el("div", "proposal");
+  const proposal = job.proposal || { label: "Suggestion", text: "", copyable: true };
+  const copyable = proposal.copyable !== false;
+  const wrap = el("div", copyable ? "proposal" : "proposal is-outside");
   const head = el("div", "proposal-head");
-  const button = el("button", "btn btn-ghost btn-small");
-  button.type = "button";
-  const buttonLabel = el("span", null, "Copy");
-  button.append(buttonLabel, el("span", "visually-hidden", ` suggested proposal for ${job.title}`));
-  button.addEventListener("click", () => copyProposal(proposal.text, button, buttonLabel));
   head.append(
     el("p", "proposal-title", "Describe your proposal"),
-    el("span", "pill pill-suggestion", proposal.label || "Suggestion"),
-    button,
+    el("span", copyable ? "pill pill-suggestion" : "pill pill-example", proposal.label || "Suggestion"),
   );
-  wrap.append(
-    head,
-    el("p", "proposal-text", proposal.text),
-    el("p", "proposal-hint", "Paste this into the proposal field and edit it before you send. This page does not send it."),
-  );
+  if (copyable) {
+    const button = el("button", "btn btn-ghost btn-small");
+    button.type = "button";
+    const buttonLabel = el("span", null, "Copy");
+    button.append(buttonLabel, el("span", "visually-hidden", ` suggested proposal for ${job.title}`));
+    button.addEventListener("click", () => copyProposal(proposal.text, button, buttonLabel));
+    head.append(button);
+  }
+  const hint = copyable
+    ? "Paste this into the proposal field and edit it before you send. This page does not send it."
+    : "Do not paste this into the proposal field. It does not match the profile. This page does not send a bid.";
+  wrap.append(head, el("p", "proposal-text", proposal.text), el("p", "proposal-hint", hint));
   return wrap;
 }
 
