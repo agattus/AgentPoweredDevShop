@@ -144,7 +144,23 @@ test("suggests a short proposal from the listing and skips missing fields", () =
   });
   assert.equal(orders.source, "live");
   assert.equal(orders.matchesProfile, true);
+  assert.equal(orders.bidCount, null);
+  assert.equal(orders.crowded, false);
   assert.equal(missingJob.matchesProfile, true);
+  const crowded = toJob({
+    id: "freelancer:crowded",
+    boardId: "freelancer",
+    site: "Freelancer",
+    title: "Web app for orders",
+    skills: ["JavaScript"],
+    bidCount: 213,
+    budget: { min: 250, max: 750, currency: "USD", period: "fixed" },
+    url: "https://www.freelancer.com/projects/crowded",
+    source: "live",
+  });
+  assert.equal(crowded.matchesProfile, true);
+  assert.equal(crowded.crowded, true);
+  assert.equal(crowded.bidCount, 213);
   assert.match(orders.proposal.text, /Web app for tracking orders/);
   assert.match(orders.proposal.text, /\$775/);
   assert.match(missingJob.proposal.text, /No budget is listed/);
@@ -179,6 +195,7 @@ test("parses a Freelancer public API payload into listing links", () => {
           time_submitted: 1797448277,
           preview_description: "Replace a spreadsheet.",
           jobs: [{ id: 9, name: "JavaScript" }, { id: 10, name: "  " }, "Web Development"],
+          bid_stats: { bid_count: 12 },
         },
         {
           id: 43,
@@ -196,6 +213,7 @@ test("parses a Freelancer public API payload into listing links", () => {
           budget: { minimum: 20, maximum: 40 },
           currency: { code: "GBP" },
           time_submitted: 1797440000,
+          bid_stats: { bid_count: 213 },
         },
       ],
     },
@@ -203,6 +221,8 @@ test("parses a Freelancer public API payload into listing links", () => {
   assert.equal(jobs.length, 2);
   assert.equal(jobs[0].url, "https://www.freelancer.com/projects/web-app/Build-an-orders-dashboard-42");
   assert.deepEqual(jobs[0].skills, ["JavaScript", "Web Development"]);
+  assert.equal(jobs[0].bidCount, 12);
+  assert.equal(jobs[1].bidCount, 213);
   assert.equal(jobs[0].budget.period, "fixed");
   assert.equal(jobs[1].budget.currency, "GBP");
   assert.equal(jobs[1].budget.period, "hour");
@@ -224,6 +244,8 @@ test("parses PeoplePerHour public search cards", () => {
   assert.equal(jobs[0].budget.period, "hour");
   assert.equal(jobs[0].budget.min, 45);
   assert.equal(jobs[0].postedLabel, "2 months ago");
+  assert.equal(jobs[0].bidCount, 25);
+  assert.equal(jobs[1].bidCount, null);
   assert.equal(jobs[0].url.endsWith("4525946"), true);
   assert.equal(jobs[1].budget.min, 100);
   assert.equal(jobs[1].budget.period, "fixed");
@@ -345,6 +367,18 @@ function liveFetch(url, init) {
           time_submitted: 1797448277,
           preview_description: "Replace a spreadsheet.",
           jobs: [{ name: "JavaScript" }],
+          bid_stats: { bid_count: 8 },
+        }, {
+          id: 77,
+          title: "Another web app",
+          seo_url: "web-app/Another-web-app-77",
+          type: "fixed",
+          budget: { minimum: 400, maximum: 800 },
+          currency: { code: "USD" },
+          time_submitted: 1797448000,
+          preview_description: "A web app for the team.",
+          jobs: [{ name: "React" }],
+          bid_stats: { bid_count: 213 },
         }, {
           id: 99,
           title: "Astrology chart reading",
@@ -399,6 +433,11 @@ test("collects live jobs without sending credentials", async () => {
   assert.deepEqual(freelancer.skills, ["JavaScript"]);
   assert.equal(freelancer.proposal.label, "Suggestion");
   assert.equal(freelancer.matchesProfile, true);
+  assert.equal(freelancer.bidCount, 8);
+  assert.equal(freelancer.crowded, false);
+  const crowdedJob = body.jobs.find((job) => job.id === "freelancer:77");
+  assert.equal(crowdedJob.crowded, true);
+  assert.equal(crowdedJob.bidCount, 213);
   assert.match(freelancer.proposal.text, /Build a web app for orders/);
   assert.match(freelancer.proposal.text, /Replace a spreadsheet/);
   assert.match(freelancer.proposal.text, /JavaScript/);

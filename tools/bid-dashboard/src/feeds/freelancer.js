@@ -26,11 +26,13 @@ export function parseFreelancerPayload(data) {
         period: String(project.type || "").toLowerCase() === "hourly" ? "hour" : "fixed",
       };
     const posted = postedFromUnix(project.time_submitted || project.submitdate);
+    const count = Number(project.bid_stats?.bid_count);
     return {
       id: `freelancer:${project.id}`,
       title: String(project.title),
       excerpt: truncate(project.preview_description || project.description || ""),
       skills: skillNames(project),
+      bidCount: Number.isInteger(count) && count >= 0 ? count : null,
       budget,
       url: `https://www.freelancer.com/projects/${project.seo_url}`,
       ...posted,

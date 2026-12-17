@@ -8,6 +8,9 @@ export const LIVE_LIMIT = 12;
 
 export const CANDIDATE_LIMIT = 200;
 
+// Same limit the freelance agent uses. A new bid past this many is unlikely to be seen.
+export const CROWDED_BID_COUNT = 40;
+
 export function searchUrl(boardId, query) {
   const q = encodeURIComponent(query || "web app");
   switch (boardId) {
@@ -62,6 +65,8 @@ export function toJob(partial) {
     budgetLabel,
     suggestion,
   });
+  const bidCount = Number.isInteger(partial.bidCount) && partial.bidCount >= 0 ? partial.bidCount : null;
+  const crowded = bidCount != null && bidCount >= CROWDED_BID_COUNT;
   return {
     id: partial.id,
     boardId: partial.boardId,
@@ -73,6 +78,8 @@ export function toJob(partial) {
     suggestion,
     proposal,
     matchesProfile: matchesProfile({ title: partial.title, excerpt: partial.excerpt, skills }),
+    bidCount,
+    crowded,
     postedAt: partial.postedAt || null,
     postedLabel: partial.postedLabel || "Date not listed",
     url: partial.url,
