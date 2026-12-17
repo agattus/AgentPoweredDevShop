@@ -1,4 +1,4 @@
-import { BOARDS, CANDIDATE_LIMIT, exampleJobs, linkMeta, liveMeta, LIVE_LIMIT, searchUrl } from "./boards.js";
+import { BOARDS, CANDIDATE_LIMIT, liveMeta, LIVE_LIMIT, searchUrl } from "./boards.js";
 import { rankJobs } from "./match.js";
 import { cleanQuery } from "./text.js";
 import { loadArc } from "./feeds/arc.js";
@@ -53,40 +53,21 @@ async function loadLive(board, query, fetchImpl) {
       ? "The public page did not respond in time."
       : (error?.message || "The public feed could not be read.");
     return {
-      board: {
-        id: board.id,
-        name: board.name,
-        mode: "live",
-        status: "example",
-        searchUrl: searchUrl(board.id, query),
-        note: `${liveMeta(board.id)} This fetch failed, so the rows below are examples. ${message}`,
-        error: message,
-      },
-      jobs: exampleJobs(board.id, query),
+      board: boardShell(
+        board,
+        query,
+        "unavailable",
+        `${liveMeta(board.id)} The public feed could not be read, so there are no rows. ${message}`,
+        message,
+      ),
+      jobs: [],
     };
   }
 }
 
-function loadLink(board, query) {
-  return {
-    board: {
-      id: board.id,
-      name: board.name,
-      mode: "link",
-      status: "example",
-      searchUrl: searchUrl(board.id, query),
-      note: linkMeta(board.id),
-      error: null,
-    },
-    jobs: exampleJobs(board.id, query),
-  };
-}
-
 export async function collectJobs({ query, fetchImpl = fetch } = {}) {
   const cleaned = cleanQuery(query);
-  const parts = await Promise.all(BOARDS.map((board) => (
-    board.mode === "live" ? loadLive(board, cleaned, fetchImpl) : Promise.resolve(loadLink(board, cleaned))
-  )));
+  const parts = await Promise.all(BOARDS.map((board) => loadLive(board, cleaned, fetchImpl)));
   return {
     query: cleaned,
     fetchedAt: new Date().toISOString(),
