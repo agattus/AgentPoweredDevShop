@@ -84,8 +84,13 @@ function renderFilters() {
 function visibleJobs() {
   return payload.jobs.filter((job) => {
     if (boardFilter !== "all" && job.boardId !== boardFilter) return false;
-    if (profileFilter && job.matchesProfile !== true) return false;
+    if (profileFilter && (job.matchesProfile !== true || job.crowded)) return false;
     return true;
+  }).sort((a, b) => {
+    if (!profileFilter) return 0;
+    const left = a.bidCount == null ? Number.POSITIVE_INFINITY : a.bidCount;
+    const right = b.bidCount == null ? Number.POSITIVE_INFINITY : b.bidCount;
+    return left - right;
   });
 }
 
@@ -94,9 +99,15 @@ function renderJobs() {
   const wrap = el("div", "table-wrap");
   if (!rows.length) {
     const board = payload.boards.find((item) => item.id === boardFilter);
+    const skillMatches = payload.jobs.filter((job) => {
+      if (boardFilter !== "all" && job.boardId !== boardFilter) return false;
+      return job.matchesProfile === true;
+    });
     let message = "No public listings matched this search.";
-    if (profileFilter && boardFilter === "all") message = "No listings match your profile skills for this search.";
-    else if (profileFilter) message = "No listings on this board match your profile skills.";
+    if (profileFilter && skillMatches.length && skillMatches.every((job) => job.crowded)) {
+      message = "Listings match your skills, but each already has 40 or more bids.";
+    } else if (profileFilter && boardFilter === "all") message = "No listings match your profile skills with fewer than 40 bids.";
+    else if (profileFilter) message = "No listings on this board match your profile skills with fewer than 40 bids.";
     else if (board?.status === "empty") message = `No public listings matched “${payload.query}”.`;
     else if (board?.status === "unavailable") message = board.note;
     else if (payload.boards.every((item) => item.status === "unavailable")) message = "The public feeds could not be read.";
@@ -168,6 +179,9 @@ function bidCell(job) {
   const wrap = el("div");
   const amount = el("p", job.suggestion.budgetMissing ? "bid missing" : "bid nowrap", job.suggestion.label);
   wrap.append(amount);
+  if (job.bidCount != null) {
+    wrap.append(el("p", job.crowded ? "bid-count is-crowded" : "bid-count", `${job.bidCount} bids already`));
+  }
   return wrap;
 }
 
@@ -252,8 +266,8 @@ async function load(fresh) {
     const response = await fetch(`/api/jobs?${params}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     payload = await response.json();
-    const matched = payload.jobs.filter((job) => job.matchesProfile === true).length;
-    status.textContent = `${payload.jobs.length} live jobs for “${payload.query}”. ${matched} match your profile skills. Nothing on this page submits a bid.`;
+    const open = payload.jobs.filter((job) => job.matchesProfile === true && !job.crowded).length;
+    status.textContent = `${payload.jobs.length} live jobs for “${payload.query}”. ${open} match your skills with fewer than 40 bids. Nothing on this page submits a bid.`;
     renderSources();
     filters.replaceChildren();
     renderFilters();

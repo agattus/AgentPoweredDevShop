@@ -238,6 +238,10 @@ tr.job-main td { border-bottom-color: transparent; padding-bottom: 0.35rem; }
 
 .bid { font-weight: 800; margin: 0; }
 
+.bid-count { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.8rem; }
+
+.bid-count.is-crowded { color: var(--warn); font-weight: 700; }
+
 .nowrap { white-space: nowrap; }
 
 .why { margin: 0; font-size: 0.88rem; color: var(--muted); max-width: 28rem; }

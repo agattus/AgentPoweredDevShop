@@ -23,12 +23,14 @@ export function parsePeoplePerHourHtml(html) {
     const footerMatch = after.match(/card__footer[^>]*>([\s\S]*?)<\/div>/i);
     const footerText = footerMatch ? stripTags(footerMatch[1]) : "";
     const postedMatch = footerText.match(/\b(?:\d+\s+\w+\s+ago|an?\s+\w+\s+ago|today|yesterday)\b/i);
+    const proposalsMatch = footerText.match(/\b(\d+)\s+proposals?\b/i);
     const idMatch = url.match(/-(\d+)\/?$/);
     jobs.push({
       id: `peopleperhour:${idMatch ? idMatch[1] : jobs.length + 1}`,
       title,
       excerpt: truncate(descMatch ? stripTags(descMatch[1]) : ""),
       budget: parsePayText(priceText),
+      bidCount: proposalsMatch ? Number(proposalsMatch[1]) : null,
       url,
       postedAt: null,
       postedLabel: postedMatch ? postedMatch[0] : "Date not listed",
