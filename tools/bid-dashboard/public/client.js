@@ -8,6 +8,7 @@ const refresh = document.querySelector("#refresh");
 
 let payload = null;
 let boardFilter = "all";
+let profileFilter = true;
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -19,8 +20,8 @@ refresh.addEventListener("click", () => load(true));
 filters.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-filter]");
   if (!button) return;
-  if (button.dataset.filter !== "board") return;
-  boardFilter = button.dataset.value;
+  if (button.dataset.filter === "profile") profileFilter = !profileFilter;
+  if (button.dataset.filter === "board") boardFilter = button.dataset.value;
   renderFilters();
   renderJobs();
 });
@@ -61,6 +62,7 @@ function renderSources() {
 function renderFilters() {
   if (!filters.querySelector("button")) {
     const specs = [
+      ["profile", "profile", "For my skills"],
       ["board", "all", "All boards"],
       ...payload.boards.map((board) => ["board", board.id, board.name]),
     ];
@@ -73,14 +75,18 @@ function renderFilters() {
     }
   }
   for (const button of filters.querySelectorAll("button")) {
-    const on = button.dataset.value === boardFilter;
+    const on = button.dataset.filter === "profile" ? profileFilter : button.dataset.value === boardFilter;
     button.classList.toggle("is-on", on);
     button.setAttribute("aria-pressed", on ? "true" : "false");
   }
 }
 
 function visibleJobs() {
-  return payload.jobs.filter((job) => boardFilter === "all" || job.boardId === boardFilter);
+  return payload.jobs.filter((job) => {
+    if (boardFilter !== "all" && job.boardId !== boardFilter) return false;
+    if (profileFilter && job.matchesProfile !== true) return false;
+    return true;
+  });
 }
 
 function renderJobs() {
@@ -89,7 +95,9 @@ function renderJobs() {
   if (!rows.length) {
     const board = payload.boards.find((item) => item.id === boardFilter);
     let message = "No public listings matched this search.";
-    if (board?.status === "empty") message = `No public listings matched “${payload.query}”.`;
+    if (profileFilter && boardFilter === "all") message = "No listings match your profile skills for this search.";
+    else if (profileFilter) message = "No listings on this board match your profile skills.";
+    else if (board?.status === "empty") message = `No public listings matched “${payload.query}”.`;
     else if (board?.status === "unavailable") message = board.note;
     else if (payload.boards.every((item) => item.status === "unavailable")) message = "The public feeds could not be read.";
     else if (boardFilter !== "all") message = "Nothing matches this filter.";
@@ -244,7 +252,8 @@ async function load(fresh) {
     const response = await fetch(`/api/jobs?${params}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     payload = await response.json();
-    status.textContent = `${payload.jobs.length} live jobs for “${payload.query}”. Nothing on this page submits a bid.`;
+    const matched = payload.jobs.filter((job) => job.matchesProfile === true).length;
+    status.textContent = `${payload.jobs.length} live jobs for “${payload.query}”. ${matched} match your profile skills. Nothing on this page submits a bid.`;
     renderSources();
     filters.replaceChildren();
     renderFilters();

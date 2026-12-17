@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import test from "node:test";
 import { suggestBid } from "../src/suggest.js";
-import { suggestProposal } from "../src/propose.js";
+import { matchesProfile, suggestProposal } from "../src/propose.js";
 import { parsePayText } from "../src/money.js";
 import { parseFreelancerPayload } from "../src/feeds/freelancer.js";
 import { parsePeoplePerHourHtml } from "../src/feeds/peopleperhour.js";
@@ -52,6 +52,8 @@ test("suggests a short proposal from the listing and skips missing fields", () =
   });
   assert.equal(full.label, "Suggestion");
   assert.equal(full.copyable, true);
+  assert.equal(full.matchesProfile, true);
+  assert.equal(matchesProfile({ title: "Build an orders dashboard", excerpt: "Replace a spreadsheet.", skills: ["JavaScript"] }), true);
   assert.match(full.text, /Build an orders dashboard/);
   assert.match(full.text, /The listing says: Replace a spreadsheet\./);
   assert.match(full.text, /also on my profile are JavaScript and Web Development/);
@@ -102,6 +104,8 @@ test("suggests a short proposal from the listing and skips missing fields", () =
   });
   assert.equal(logo.label, "Outside profile");
   assert.equal(logo.copyable, false);
+  assert.equal(logo.matchesProfile, false);
+  assert.equal(matchesProfile({ title: "Modern Restaurant/Bar/Gaming Facility Logo Design", skills: ["Logo Design", "Illustrator"] }), false);
   assert.match(logo.text, /does not match it/);
   assert.match(logo.text, /Modern Restaurant\/Bar\/Gaming Facility Logo Design/);
   assert.doesNotMatch(logo.text, /The design s/);
@@ -139,6 +143,8 @@ test("suggests a short proposal from the listing and skips missing fields", () =
     source: "live",
   });
   assert.equal(orders.source, "live");
+  assert.equal(orders.matchesProfile, true);
+  assert.equal(missingJob.matchesProfile, true);
   assert.match(orders.proposal.text, /Web app for tracking orders/);
   assert.match(orders.proposal.text, /\$775/);
   assert.match(missingJob.proposal.text, /No budget is listed/);
@@ -392,6 +398,7 @@ test("collects live jobs without sending credentials", async () => {
   assert.equal(freelancer.excerpt, "Replace a spreadsheet.");
   assert.deepEqual(freelancer.skills, ["JavaScript"]);
   assert.equal(freelancer.proposal.label, "Suggestion");
+  assert.equal(freelancer.matchesProfile, true);
   assert.match(freelancer.proposal.text, /Build a web app for orders/);
   assert.match(freelancer.proposal.text, /Replace a spreadsheet/);
   assert.match(freelancer.proposal.text, /JavaScript/);
@@ -496,6 +503,7 @@ test("serves the page and the jobs API", async () => {
     assert.match(html, /never submits one/);
     assert.match(html, /suggested bid/i);
     assert.match(html, /Describe your proposal/);
+    assert.match(html, /For my skills/);
 
     const first = await fetch(`http://127.0.0.1:${port}/api/jobs?q=web%20app`);
     const payload = await first.json();
