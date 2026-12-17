@@ -7,7 +7,6 @@ const queryInput = document.querySelector("#q");
 const refresh = document.querySelector("#refresh");
 
 let payload = null;
-let sourceFilter = "all";
 let boardFilter = "all";
 
 form.addEventListener("submit", (event) => {
@@ -20,10 +19,8 @@ refresh.addEventListener("click", () => load(true));
 filters.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-filter]");
   if (!button) return;
-  const kind = button.dataset.filter;
-  const value = button.dataset.value;
-  if (kind === "source") sourceFilter = value;
-  if (kind === "board") boardFilter = value;
+  if (button.dataset.filter !== "board") return;
+  boardFilter = button.dataset.value;
   renderFilters();
   renderJobs();
 });
@@ -43,16 +40,10 @@ function externalLink(href, className, text) {
   return link;
 }
 
-function pill(source) {
-  return source === "live"
-    ? el("span", "pill pill-live", "Live")
-    : el("span", "pill pill-example", "Example");
-}
-
 function boardPill(status) {
   if (status === "live") return el("span", "pill pill-live", "Live");
   if (status === "empty") return el("span", "pill pill-empty", "No match");
-  return el("span", "pill pill-example", "Example");
+  return el("span", "pill pill-example", "Unavailable");
 }
 
 function renderSources() {
@@ -70,9 +61,6 @@ function renderSources() {
 function renderFilters() {
   if (!filters.querySelector("button")) {
     const specs = [
-      ["source", "all", "All"],
-      ["source", "live", "Live"],
-      ["source", "example", "Examples"],
       ["board", "all", "All boards"],
       ...payload.boards.map((board) => ["board", board.id, board.name]),
     ];
@@ -85,20 +73,14 @@ function renderFilters() {
     }
   }
   for (const button of filters.querySelectorAll("button")) {
-    const on = button.dataset.filter === "source"
-      ? button.dataset.value === sourceFilter
-      : button.dataset.value === boardFilter;
+    const on = button.dataset.value === boardFilter;
     button.classList.toggle("is-on", on);
     button.setAttribute("aria-pressed", on ? "true" : "false");
   }
 }
 
 function visibleJobs() {
-  return payload.jobs.filter((job) => {
-    if (sourceFilter !== "all" && job.source !== sourceFilter) return false;
-    if (boardFilter !== "all" && job.boardId !== boardFilter) return false;
-    return true;
-  });
+  return payload.jobs.filter((job) => boardFilter === "all" || job.boardId === boardFilter);
 }
 
 function renderJobs() {
@@ -106,9 +88,11 @@ function renderJobs() {
   const wrap = el("div", "table-wrap");
   if (!rows.length) {
     const board = payload.boards.find((item) => item.id === boardFilter);
-    const message = board?.status === "empty"
-      ? `No public listings matched “${payload.query}”.`
-      : "Nothing matches this filter.";
+    let message = "No public listings matched this search.";
+    if (board?.status === "empty") message = `No public listings matched “${payload.query}”.`;
+    else if (board?.status === "unavailable") message = board.note;
+    else if (payload.boards.every((item) => item.status === "unavailable")) message = "The public feeds could not be read.";
+    else if (boardFilter !== "all") message = "Nothing matches this filter.";
     wrap.append(el("p", "empty", message));
     jobs.replaceChildren(wrap);
     return;
@@ -124,7 +108,7 @@ function renderJobs() {
   const body = document.createElement("tbody");
   for (const job of rows) {
     const row = document.createElement("tr");
-    row.className = job.source === "example" ? "is-example job-main" : "job-main";
+    row.className = "job-main";
     row.append(
       cell("Site", siteCell(job)),
       cell("Job", jobCell(job)),
@@ -134,7 +118,7 @@ function renderJobs() {
       cell("Posted", el("span", "nowrap", job.postedLabel)),
     );
     const proposalRow = document.createElement("tr");
-    proposalRow.className = job.source === "example" ? "is-example proposal-row" : "proposal-row";
+    proposalRow.className = "proposal-row";
     const proposalCell = document.createElement("td");
     proposalCell.colSpan = 6;
     proposalCell.className = "proposal-cell";
@@ -156,7 +140,7 @@ function cell(label, node) {
 
 function siteCell(job) {
   const wrap = el("div");
-  wrap.append(el("strong", null, job.site), document.createTextNode(" "), pill(job.source));
+  wrap.append(el("strong", null, job.site), document.createTextNode(" "), el("span", "pill pill-live", "Live"));
   return wrap;
 }
 
@@ -260,9 +244,7 @@ async function load(fresh) {
     const response = await fetch(`/api/jobs?${params}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     payload = await response.json();
-    const live = payload.jobs.filter((job) => job.source === "live").length;
-    const examples = payload.jobs.length - live;
-    status.textContent = `${live} live jobs and ${examples} example rows for “${payload.query}”. Nothing on this page submits a bid.`;
+    status.textContent = `${payload.jobs.length} live jobs for “${payload.query}”. Nothing on this page submits a bid.`;
     renderSources();
     filters.replaceChildren();
     renderFilters();

@@ -13,7 +13,7 @@ import { collectJobs } from "../src/collect.js";
 import { queryWords, rankJobs } from "../src/match.js";
 import { createApp } from "../src/server.js";
 import { createWebApp } from "../src/index.js";
-import { USER_AGENT, exampleJobs } from "../src/boards.js";
+import { toJob, USER_AGENT } from "../src/boards.js";
 
 test("suggests a point inside a budget band and flags a missing budget", () => {
   const range = suggestBid({ min: 500, max: 1500, currency: "USD", period: "fixed" });
@@ -120,12 +120,28 @@ test("suggests a short proposal from the listing and skips missing fields", () =
   assert.match(cutOff.text, /The listing says: Replace the spreadsheet the team uses today\./);
   assert.doesNotMatch(cutOff.text, /The design s/);
 
-  const [orders, missingJob] = exampleJobs("freelancer", "web app");
+  const orders = toJob({
+    id: "freelancer:orders",
+    boardId: "freelancer",
+    site: "Freelancer",
+    title: "Web app for tracking orders",
+    budget: { min: 500, max: 1200, currency: "USD", period: "fixed" },
+    url: "https://www.freelancer.com/projects/orders",
+    source: "live",
+  });
+  const missingJob = toJob({
+    id: "freelancer:missing",
+    boardId: "freelancer",
+    site: "Freelancer",
+    title: "Small internal tool, budget not stated",
+    budget: null,
+    url: "https://www.freelancer.com/projects/missing",
+    source: "live",
+  });
+  assert.equal(orders.source, "live");
   assert.match(orders.proposal.text, /Web app for tracking orders/);
   assert.match(orders.proposal.text, /\$775/);
-  assert.doesNotMatch(orders.proposal.text, /Fictional example/);
   assert.match(missingJob.proposal.text, /No budget is listed/);
-  assert.doesNotMatch(missingJob.proposal.text, /Fictional example/);
 });
 
 test("keeps a suggestion inside a narrow band", () => {
@@ -364,7 +380,7 @@ function liveFetch(url, init) {
   throw new Error(`unexpected url ${href}`);
 }
 
-test("collects live jobs and labeled examples without sending credentials", async () => {
+test("collects live jobs without sending credentials", async () => {
   const body = await collectJobs({ query: "web app", fetchImpl: liveFetch });
   assert.equal(body.submitsBids, false);
   assert.equal(body.query, "web app");
@@ -387,19 +403,9 @@ test("collects live jobs and labeled examples without sending credentials", asyn
   assert.equal(body.jobs.some((job) => job.title === "Support lead"), false);
   assert.equal(body.jobs.some((job) => job.title === "Sales lead"), false);
   assert.equal(body.jobs.some((job) => job.title === "Copywriter"), false);
-  const upwork = body.jobs.filter((job) => job.boardId === "upwork");
-  assert.ok(upwork.every((job) => job.source === "example"));
-  assert.ok(upwork.every((job) => job.suggestion.reason.startsWith("Example only")));
-  assert.ok(upwork.every((job) => job.proposal.label === "Suggestion"));
-  assert.match(upwork[0].proposal.text, /Admin dashboard for a small team/);
-  assert.match(upwork[0].proposal.text, /\$2,100/);
-  assert.doesNotMatch(upwork[0].proposal.text, /Fictional example/);
-  assert.match(upwork[1].proposal.text, /Playwright tests for a checkout flow/);
-  assert.equal(upwork[0].url, "https://www.upwork.com/nx/search/jobs/?q=web%20app&sort=recency");
-  assert.equal(body.boards.find((board) => board.id === "contra").searchUrl, "https://contra.com/jobs?query=web%20app");
-  assert.equal(body.boards.find((board) => board.id === "toptal").searchUrl, "https://www.toptal.com/freelance-jobs?q=web%20app");
-  assert.equal(body.boards.find((board) => board.id === "fiverr").searchUrl, "https://www.fiverr.com/categories/programming-tech");
-  assert.equal(body.jobs.some((job) => job.boardId === "freelancer" && job.source === "example"), false);
+  assert.equal(body.jobs.every((job) => job.source === "live"), true);
+  assert.equal(body.boards.some((board) => ["upwork", "fiverr", "guru", "contra", "toptal"].includes(board.id)), false);
+  assert.equal(body.jobs.some((job) => job.source === "example"), false);
 });
 
 test("keeps a live job only when every search word appears, and ranks title matches first", () => {
@@ -421,36 +427,32 @@ test("keeps a live job only when every search word appears, and ranks title matc
   assert.equal(rankJobs([{ title: "Contract engineering", excerpt: "", skills: [] }], "engineer").length, 1);
 });
 
-test("says when a live board has no match and still shows link-out examples", async () => {
+test("says when a live board has no match and does not invent rows", async () => {
   const body = await collectJobs({ query: "validation engineer", fetchImpl: liveFetch });
   const liveBoards = body.boards.filter((board) => board.mode === "live");
   assert.ok(liveBoards.every((board) => board.status === "empty"));
   assert.ok(liveBoards.every((board) => board.jobCount === 0));
   assert.ok(liveBoards.every((board) => board.note.includes('No public listings matched "validation engineer".')));
-  assert.equal(body.jobs.some((job) => job.source === "live"), false);
+  assert.equal(body.jobs.length, 0);
   assert.equal(body.jobs.some((job) => job.title === "Build a web app for orders"), false);
-  const upwork = body.jobs.filter((job) => job.boardId === "upwork");
-  assert.ok(upwork.every((job) => job.source === "example"));
-  assert.equal(upwork[0].postedLabel, "Example");
-  assert.equal(upwork[0].url, "https://www.upwork.com/nx/search/jobs/?q=validation%20engineer&sort=recency");
 });
 
-test("falls back to examples when a public feed fails", async () => {
+test("shows no rows when a public feed fails", async () => {
   const body = await collectJobs({
     query: "dashboard",
     fetchImpl: async () => {
       throw new Error("blocked");
     },
   });
-  for (const board of body.boards.filter((item) => item.mode === "live")) {
-    assert.equal(board.status, "example");
+  for (const board of body.boards) {
+    assert.equal(board.status, "unavailable");
     assert.match(board.error, /blocked/);
+    assert.equal(board.jobCount, 0);
   }
-  assert.ok(body.jobs.some((job) => job.boardId === "freelancer" && job.source === "example"));
-  assert.equal(body.jobs.every((job) => job.source === "example"), true);
+  assert.equal(body.jobs.length, 0);
 });
 
-test("hono entry returns live jobs and labeled examples", async () => {
+test("hono entry returns live jobs", async () => {
   let calls = 0;
   const app = createWebApp({
     fetchImpl: async (url, init) => {
@@ -464,9 +466,7 @@ test("hono entry returns live jobs and labeled examples", async () => {
   const payload = await response.json();
   assert.equal(payload.submitsBids, false);
   assert.equal(payload.jobs.some((job) => job.source === "live" && job.url.startsWith("https://www.freelancer.com/projects/")), true);
-  const upwork = payload.jobs.filter((job) => job.boardId === "upwork");
-  assert.ok(upwork.length > 0);
-  assert.ok(upwork.every((job) => job.source === "example"));
+  assert.equal(payload.jobs.some((job) => job.source === "example"), false);
   const afterFirst = calls;
   await app.request("http://localhost/api/jobs?q=web%20app");
   assert.equal(calls, afterFirst);
@@ -515,8 +515,8 @@ test("serves the page and the jobs API", async () => {
     const otherBody = await other.json();
     assert.equal(otherBody.jobs.some((job) => job.source === "live"), false);
     assert.equal(otherBody.jobs.some((job) => job.title === "Build a web app for orders"), false);
-    assert.ok(otherBody.boards.filter((board) => board.mode === "live").every((board) => board.status === "empty"));
-    assert.ok(otherBody.jobs.some((job) => job.boardId === "upwork" && job.source === "example"));
+    assert.ok(otherBody.boards.every((board) => board.status === "empty"));
+    assert.equal(otherBody.jobs.length, 0);
   } finally {
     server.close();
     await once(server, "close");

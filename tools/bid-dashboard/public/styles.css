@@ -193,8 +193,6 @@ th, td { text-align: left; vertical-align: top; padding: 0.85rem 0.9rem; border-
 
 th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--bg-alt); }
 
-tr.is-example { background: #fffdf8; }
-
 tr.job-main td { border-bottom-color: transparent; padding-bottom: 0.35rem; }
 
 .proposal { display: grid; gap: 0.35rem; padding: 0.1rem 0 0.2rem; }
